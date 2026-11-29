@@ -15,6 +15,7 @@ weather and WhatsApp webhook verification.
 - CSP, HSTS, `X-Frame-Options: DENY`, `nosniff` and Permissions-Policy
 - Supabase authentication, PostgreSQL transactions and business-scoped RLS
 - Prompt-text sanitization and deterministic fallbacks
+- Scheduled-alert execution fails closed without a configured shared cron secret.
 
 ## Secret handling
 

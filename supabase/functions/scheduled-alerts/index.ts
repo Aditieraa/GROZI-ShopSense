@@ -2,16 +2,29 @@ import { serve } from "https://deno.land/std@0.224.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 import { corsHeaders, jsonResponse } from "../_shared/auth.ts";
 
+function constantTimeEqual(left: string, right: string): boolean {
+  let mismatch = left.length ^ right.length;
+  const length = Math.max(left.length, right.length);
+  for (let index = 0; index < length; index += 1) {
+    mismatch |= (left.charCodeAt(index) || 0) ^ (right.charCodeAt(index) || 0);
+  }
+  return mismatch === 0;
+}
+
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
 
   try {
     const cronSecret = Deno.env.get("SCHEDULED_ALERTS_CRON_SECRET") ?? "";
-    if (cronSecret) {
-      const suppliedSecret = req.headers.get("x-scheduled-alert-secret") ?? "";
-      if (suppliedSecret !== cronSecret) {
-        return jsonResponse({ error: "Forbidden scheduler request" }, 403);
-      }
+    if (!cronSecret) {
+      return jsonResponse({ error: "Scheduler secret is not configured" }, 503);
+    }
+    const suppliedSecret = req.headers.get("x-scheduled-alert-secret") ?? "";
+    if (
+      suppliedSecret.length !== cronSecret.length ||
+      !constantTimeEqual(suppliedSecret, cronSecret)
+    ) {
+      return jsonResponse({ error: "Forbidden scheduler request" }, 403);
     }
     const supabaseUrl = Deno.env.get("SUPABASE_URL") ?? "";
     const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";

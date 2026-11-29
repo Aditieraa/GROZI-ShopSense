@@ -1259,7 +1259,6 @@ export const groziApi = {
       p_items: draft.items.map((i) => ({
         product_id: i.productId,
         quantity: i.quantity,
-        unit_price: i.unitPrice,
         discount_percent: i.discountPercent ?? 0,
       })),
       p_customer_name: draft.customerName,

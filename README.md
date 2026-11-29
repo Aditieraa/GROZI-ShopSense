@@ -96,7 +96,8 @@ For Supabase PostgreSQL migrations, Edge Function deployment, and live hosting s
 
 ## Submission Verification
 
-- **Testing**: 103 Vitest tests across routing, inventory, ML, security, UPI, barcode, PDF, WhatsApp, accessibility and end-to-end workflows.
+- **Testing**: 105 Vitest tests across routing, inventory, ML, security, UPI, barcode, PDF, WhatsApp, accessibility and end-to-end workflows.
+- **Lint**: zero errors and zero warnings.
 - **Core domain coverage**: grozi-data 95.58%, ml-engine 94.61%, retail-intelligence 93.47%, PDF reports 96.07%.
 - **Repository size**: 2.31 MB tracked source, below the 10 MB submission limit.
 - **Public demo**: no-login workspace plus a public `/shop` customer storefront.

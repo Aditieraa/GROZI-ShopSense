@@ -266,6 +266,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
   );
   const [offlineOperations, setOfflineOperations] = useState<OfflineOperation[]>([]);
   const demoStoresRef = useRef<Record<string, DemoStoreSlice>>({});
+  const saleSubmissionRef = useRef<{ key: string; promise: Promise<void> } | null>(null);
 
   const applyStoreSlice = useCallback((slice: DemoStoreSlice) => {
     setProducts(slice.products);
@@ -865,6 +866,16 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
       uploadProductImage: async (file) => groziApi.uploadProductImage(activeBusiness.id, file),
 
       recordSale: async (draft) => {
+        const submissionKey = `${activeBusiness.id}:${JSON.stringify(draft)}`;
+        if (saleSubmissionRef.current?.key === submissionKey) {
+          throw new Error("This sale is already being submitted.");
+        }
+        saleSubmissionRef.current = { key: submissionKey, promise: Promise.resolve() };
+        if (typeof window !== "undefined") {
+          window.setTimeout(() => {
+            if (saleSubmissionRef.current?.key === submissionKey) saleSubmissionRef.current = null;
+          }, 5_000);
+        }
         const queueForOfflineSync = isAuthenticated && !online;
         if (!isAuthenticated || queueForOfflineSync) {
           // Validate stock & FEFO deduction in demo state
@@ -979,11 +990,16 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
             });
             setOfflineOperations(listOfflineOperations(activeBusiness.id));
           }
+          saleSubmissionRef.current = null;
           return;
         }
 
-        await groziApi.recordSale(activeBusiness.id, draft);
-        if (user) await loadAuthenticatedBusiness(activeBusiness.id, user);
+        try {
+          await groziApi.recordSale(activeBusiness.id, draft);
+          if (user) await loadAuthenticatedBusiness(activeBusiness.id, user);
+        } finally {
+          saleSubmissionRef.current = null;
+        }
       },
 
       addSupplier: async (draft) => {

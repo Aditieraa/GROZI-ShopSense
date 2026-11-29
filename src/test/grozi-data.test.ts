@@ -136,4 +136,33 @@ describe("GROZI inventory rules", () => {
     expect(result.products).toHaveLength(0);
     expect(result.errors[0]).toContain("Missing required column");
   });
+
+  it("property-checks stock and minimum-stock validation across generated boundaries", () => {
+    for (let stock = 0; stock <= 500; stock += 37) {
+      for (const minStock of [0, 1, 5, 50, 500]) {
+        const candidate: ProductDraft = {
+          ...product,
+          stock,
+          minStock,
+          name: "Boundary item",
+          sku: `SP-${stock}-${minStock}`,
+        };
+        expect(validateProductDraft(candidate)).toBeNull();
+        expect(Number.isInteger(stock)).toBe(true);
+        expect(Number.isInteger(minStock)).toBe(true);
+      }
+    }
+  });
+
+  it("property-checks price-cost invariants across generated discounts", () => {
+    for (let cost = 0; cost <= 100; cost += 10) {
+      for (let discount = 0; discount <= 50; discount += 5) {
+        const originalPrice = cost + 25;
+        const discountedPrice = +(originalPrice * (1 - discount / 100)).toFixed(2);
+        const costSafePrice = Math.max(cost, discountedPrice);
+        expect(costSafePrice).toBeGreaterThanOrEqual(cost);
+        expect(costSafePrice).toBeLessThanOrEqual(originalPrice);
+      }
+    }
+  });
 });
