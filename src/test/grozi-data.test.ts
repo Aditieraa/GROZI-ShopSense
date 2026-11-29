@@ -86,4 +86,54 @@ describe("GROZI inventory rules", () => {
     expect(currency(1234.5, "USD")).toContain("₹");
     expect(currency(1234.5, "USD")).not.toContain("$");
   });
+
+  it("normalizes Windows CRLF CSV rows", () => {
+    const result = parseProductCsv(
+      "name,sku,category,cost,price,stock,minStock\r\nRice,RC-1,Staples,40,60,10,3\r\n",
+      "s-1",
+    );
+    expect(result.errors).toHaveLength(0);
+    expect(result.products).toHaveLength(1);
+  });
+
+  it("supports quoted CSV fields containing commas", () => {
+    const result = parseProductCsv(
+      'name,sku,category,cost,price,stock,minStock\n"Rice, Premium",RC-2,Staples,40,60,10,3',
+      "s-1",
+    );
+    expect(result.products[0]?.name).toBe("Rice, Premium");
+  });
+
+  it("reports exact CSV row and field values", () => {
+    const result = parseProductCsv(
+      "name,sku,category,cost,price,stock,minStock\nBad Stock,BD-1,Staples,x,60,minus,3",
+      "s-1",
+    );
+    expect(result.errors[0]).toContain("Row 2");
+    expect(result.errors[0]).toContain("cost:");
+    expect(result.errors[0]).toContain("stock:");
+  });
+
+  it("blocks CSV products sold below cost", () => {
+    const result = parseProductCsv(
+      "name,sku,category,cost,price,stock,minStock\nTea,TE-1,Drinks,50,40,10,3",
+      "s-1",
+    );
+    expect(result.errors[0]).toContain("below cost");
+  });
+
+  it("reports expiry before manufacturing as a field-specific error", () => {
+    const result = parseProductCsv(
+      "name,sku,category,cost,price,stock,minStock,manufacturingDate,expiryDate\nMilk,ML-1,Dairy,20,30,10,3,2026-12-10,2026-12-01",
+      "s-1",
+    );
+    expect(result.errors[0]).toContain("expiryDate:");
+    expect(result.errors[0]).toContain("before manufacturingDate");
+  });
+
+  it("reports missing required CSV columns before parsing rows", () => {
+    const result = parseProductCsv("name,sku\nMilk,ML-1", "s-1");
+    expect(result.products).toHaveLength(0);
+    expect(result.errors[0]).toContain("Missing required column");
+  });
 });

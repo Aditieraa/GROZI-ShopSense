@@ -298,10 +298,21 @@ export const parseProductCsv = (
   csv: string,
   defaultSupplierId: string,
 ): { products: ProductDraft[]; errors: string[] } => {
-  const rows = csv.trim().split(/\r?\n/).filter(Boolean);
+  const normalized = csv.replace(/^\uFEFF/, "").replace(/\r\n?/g, "\n");
+  const rows = normalized
+    .split("\n")
+    .filter((row) => row.trim().length > 0)
+    .map(
+      (row) =>
+        row
+          .match(/("(?:[^"]|"")*"|[^,]*)(?:,|$)/g)
+          ?.map((cell) =>
+            cell.replace(/,$/, "").replace(/^"|"$/g, "").replace(/""/g, '"').trim(),
+          ) ?? [],
+    );
   if (rows.length < 2)
     return { products: [], errors: ["CSV needs a header row and at least one product row."] };
-  const headers = rows[0]!.split(",").map((header) => header.trim().toLowerCase());
+  const headers = rows[0]!.map((header) => header.trim().toLowerCase());
   const required = ["name", "sku", "category", "cost", "price", "stock", "minstock"];
   const absent = required.filter((field) => !headers.includes(field));
   if (absent.length)
@@ -309,7 +320,7 @@ export const parseProductCsv = (
   const products: ProductDraft[] = [];
   const errors: string[] = [];
   rows.slice(1).forEach((row, index) => {
-    const values = row.split(",").map((value) => value.trim());
+    const values = row;
     const field = (name: string) => values[headers.indexOf(name)] ?? "";
     const draft: ProductDraft = {
       name: field("name"),
@@ -327,8 +338,29 @@ export const parseProductCsv = (
       icon: field("icon") || "📦",
       sold7: Number(field("sold7") || 0),
     };
-    const error = validateProductDraft(draft);
-    if (error) errors.push(`Row ${index + 2}: ${error}`);
+    const fieldErrors: string[] = [];
+    if (!draft.name.trim()) fieldErrors.push("name: required, but value is empty");
+    if (!draft.sku.trim()) fieldErrors.push("sku: required, but value is empty");
+    if (!draft.category.trim()) fieldErrors.push("category: required, but value is empty");
+    if (!Number.isFinite(draft.cost) || draft.cost < 0)
+      fieldErrors.push(`cost: expected a non-negative number, received "${field("cost")}"`);
+    if (!Number.isFinite(draft.price) || draft.price < 0)
+      fieldErrors.push(`price: expected a non-negative number, received "${field("price")}"`);
+    if (!Number.isInteger(draft.stock) || draft.stock < 0)
+      fieldErrors.push(`stock: expected a whole non-negative number, received "${field("stock")}"`);
+    if (!Number.isInteger(draft.minStock) || draft.minStock < 0)
+      fieldErrors.push(
+        `minStock: expected a whole non-negative number, received "${field("minstock")}"`,
+      );
+    if (draft.price < draft.cost)
+      fieldErrors.push(
+        `price: ₹${draft.price} is below cost ₹${draft.cost}; selling price must not be lower than cost`,
+      );
+    if (draft.expiryDate && draft.manufacturingDate && draft.expiryDate < draft.manufacturingDate)
+      fieldErrors.push(
+        `expiryDate: "${draft.expiryDate}" is before manufacturingDate "${draft.manufacturingDate}"`,
+      );
+    if (fieldErrors.length) errors.push(`Row ${index + 2}: ${fieldErrors.join("; ")}`);
     else products.push(draft);
   });
   return { products, errors };

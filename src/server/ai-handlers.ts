@@ -79,6 +79,7 @@ const PromotionRequestSchema = z.object({
         name: z.string(),
         unit: z.string(),
         originalPrice: z.number().nonnegative(),
+        cost: z.number().nonnegative().optional(),
         discountedPrice: z.number().nonnegative(),
         stockAvailable: z.number().int().positive(),
         daysToExpiry: z.number().nullable().optional(),
@@ -677,6 +678,17 @@ export async function handleApiRequest(request: Request, env: unknown): Promise<
         )
       ) {
         return json({ error: "Expired products cannot be included in promotions." }, 400);
+      }
+      const belowCost = parsed.products.find(
+        (product) => product.cost !== undefined && product.discountedPrice + 0.005 < product.cost,
+      );
+      if (belowCost) {
+        return json(
+          {
+            error: `Discounted price for ${belowCost.name} cannot be below its cost of ₹${belowCost.cost?.toFixed(2)}`,
+          },
+          400,
+        );
       }
 
       const apiKey = await resolveEnv(env, "GROQ_API_KEY");

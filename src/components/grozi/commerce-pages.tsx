@@ -125,6 +125,7 @@ export function PromotionsPage() {
   const [language, setLanguage] = useState("English");
   const [channel, setChannel] = useState("WhatsApp");
   const [generating, setGenerating] = useState(false);
+  const [generationMode, setGenerationMode] = useState<"ai" | "template" | null>(null);
   const [activeCampaign, setActiveCampaign] = useState<MarketingCampaign | null>(null);
   const [editableWaText, setEditableWaText] = useState("");
   const [storeWaPhone, setStoreWaPhone] = useState(activeBusiness.phone || "");
@@ -295,6 +296,7 @@ export function PromotionsPage() {
           id: p.id,
           name: p.name,
           unit: p.unit,
+          cost: p.cost,
           originalPrice: p.price,
           discountedPrice: +(p.price * (1 - discount / 100)).toFixed(2),
           stockAvailable: p.stock,
@@ -328,6 +330,7 @@ export function PromotionsPage() {
         productIds: chosen.map((p) => p.id),
       });
 
+      setGenerationMode(generated.usedFallback ? "template" : "ai");
       setActiveCampaign(saved);
       setEditableWaText(saved.whatsappMessage);
       setSentIds([]);
@@ -656,6 +659,16 @@ export function PromotionsPage() {
             <WandSparkles size={16} />{" "}
             {generating ? "Crafting localized copy…" : "Generate & save campaign"}
           </Button>
+          {generationMode && (
+            <p
+              role="status"
+              className="mt-2 text-center text-xs font-semibold text-muted-foreground"
+            >
+              {generationMode === "ai"
+                ? "AI copy generated · numbers remain grounded in your inventory"
+                : "Local template copy · AI unavailable or not configured"}
+            </p>
+          )}
         </Card>
 
         <motion.div animate={{ scale: generating ? 0.99 : 1 }} className="space-y-4">

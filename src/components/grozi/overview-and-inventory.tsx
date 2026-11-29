@@ -85,6 +85,7 @@ export function OverviewPage() {
     activeBusiness,
     products,
     sales,
+    deadStock,
     forecasts,
     expiryRisks,
     insights,
@@ -97,6 +98,19 @@ export function OverviewPage() {
   const inventoryValue = products.reduce((sum, item) => sum + item.cost * item.stock, 0);
   const nearExpiry = expiryRisks.filter((item) => item.canSellOrPromote && item.daysRemaining <= 7);
   const low = products.filter((item) => item.stock <= item.minStock).length;
+  const expiredCount = expiryRisks.filter((item) => item.severity === "expired").length;
+  const expiringSoonCount = nearExpiry.length;
+  const stockoutRiskCount = products.filter(
+    (item) => item.stock === 0 || item.stock <= item.minStock,
+  ).length;
+  const deadStockCount = deadStock.length;
+  const healthyCount = Math.max(
+    0,
+    products.length - expiredCount - expiringSoonCount - stockoutRiskCount - deadStockCount,
+  );
+  const expiryMoneyAtRisk = expiryRisks.reduce((sum, item) => sum + item.purchaseValueAtRisk, 0);
+  const deadMoneyAtRisk = deadStock.reduce((sum, item) => sum + item.capitalTiedUp, 0);
+  const totalMoneyAtRisk = +(expiryMoneyAtRisk + deadMoneyAtRisk).toFixed(2);
 
   const salesChartData = useMemo(() => {
     const byDay = new Map<string, { day: string; actual: number; forecast: number }>();
@@ -185,6 +199,49 @@ export function OverviewPage() {
               </Card>
             ))}
           </div>
+
+          <section aria-labelledby="stock-triage-heading" className="mt-5">
+            <div className="mb-3 flex items-center justify-between gap-3">
+              <div>
+                <h2 id="stock-triage-heading" className="font-bold text-brand-ink">
+                  Instant stock triage
+                </h2>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  Plain-status priority for every shelf item
+                </p>
+              </div>
+              <p className="text-right text-xs text-muted-foreground">
+                Money at risk
+                <b className="block text-lg text-destructive">
+                  {currency(totalMoneyAtRisk, settings.currencyCode)}
+                </b>
+              </p>
+            </div>
+            <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
+              {[
+                ["Expired", expiredCount, "Remove & write off", "bg-red-50 text-red-700"],
+                [
+                  "Expiring soon",
+                  expiringSoonCount,
+                  "Launch rescue offer",
+                  "bg-orange-50 text-orange-700",
+                ],
+                ["Stockout risk", stockoutRiskCount, "Reorder now", "bg-amber-50 text-amber-800"],
+                ["Dead stock", deadStockCount, "Clear slow movers", "bg-violet-50 text-violet-700"],
+                ["Healthy", healthyCount, "No urgent action", "bg-emerald-50 text-emerald-700"],
+              ].map(([label, count, detail, tone]) => (
+                <Card key={String(label)} className="p-3">
+                  <span
+                    className={`inline-flex rounded-full px-2 py-1 text-[10px] font-bold ${tone}`}
+                  >
+                    {label}
+                  </span>
+                  <p className="mt-3 text-2xl font-extrabold text-brand-ink">{count}</p>
+                  <p className="mt-1 text-[11px] leading-4 text-muted-foreground">{detail}</p>
+                </Card>
+              ))}
+            </div>
+          </section>
 
           <div className="mt-5 grid gap-5 xl:grid-cols-[1.65fr_.9fr]">
             <Card>

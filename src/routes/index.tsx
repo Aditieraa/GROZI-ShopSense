@@ -224,6 +224,11 @@ function LandingPage() {
                 {t("Get started")} <ArrowUpRight size={16} />
               </Link>
             </Button>
+            <Button asChild size="lg" variant="secondary" className="rounded-full px-7">
+              <Link to="/workspace/overview">
+                Run instant triage <BarChart3 size={16} />
+              </Link>
+            </Button>
           </motion.div>
           <div className="mt-8 flex items-center gap-3 text-sm text-muted-foreground">
             <span className="flex -space-x-2" aria-hidden="true">

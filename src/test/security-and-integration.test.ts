@@ -7,6 +7,63 @@ import { validateProductDraft, type Product, type ProductDraft } from "@/lib/gro
 import { forecastProductDemand, detectDeadStock, analyzeBatchExpiry } from "@/lib/ml-engine";
 
 describe("Security, Negative & Integration Guards", () => {
+  it("rejects server promotion discounts below product cost", async () => {
+    const response = await handleApiRequest(
+      new Request("http://localhost:3000/api/ai/promotions", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          businessName: "Test Bakery",
+          discountPercentage: 50,
+          objective: "Clear stock",
+          products: [
+            {
+              id: "p-1",
+              name: "Cake",
+              unit: "piece",
+              cost: 100,
+              originalPrice: 120,
+              discountedPrice: 60,
+              stockAvailable: 5,
+            },
+          ],
+        }),
+      }),
+      { GROQ_API_KEY: "" },
+    );
+    expect(response?.status).toBe(400);
+  });
+
+  it("returns a grounded template fallback for promotion generation without AI", async () => {
+    const response = await handleApiRequest(
+      new Request("http://localhost:3000/api/ai/promotions", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          businessName: "Test Bakery",
+          discountPercentage: 20,
+          objective: "Move stock",
+          products: [
+            {
+              id: "p-1",
+              name: "Cake",
+              unit: "piece",
+              cost: 60,
+              originalPrice: 100,
+              discountedPrice: 80,
+              stockAvailable: 5,
+            },
+          ],
+        }),
+      }),
+      { GROQ_API_KEY: "" },
+    );
+    expect(response?.status).toBe(200);
+    const body = await response!.json();
+    expect(body.usedFallback).toBe(true);
+    expect(body.model).toBe("template-fallback");
+  });
+
   it("loads category-specific demo inventory for bakery, pharmacy and boutique stores", () => {
     const bakery = groziApi.getDemoStoreDataForBusiness(
       "demo-biz-3",
