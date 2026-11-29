@@ -4,6 +4,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
@@ -108,9 +109,7 @@ type WorkspaceState = {
 const WorkspaceContext = createContext<WorkspaceState | null>(null);
 const OPEN_WORKSPACE_STORAGE_KEY = "grozi-open-workspace-v1";
 
-type OpenWorkspaceSnapshot = {
-  activeBusinessId: string;
-  businesses: Business[];
+type DemoStoreSlice = {
   products: Product[];
   batches: InventoryBatch[];
   suppliers: Supplier[];
@@ -122,6 +121,11 @@ type OpenWorkspaceSnapshot = {
   settings: BusinessSettings;
   activities: Activity[];
   chatHistory: ChatMessage[];
+};
+
+type OpenWorkspaceSnapshot = DemoStoreSlice & {
+  activeBusinessId: string;
+  businesses: Business[];
 };
 
 function readOpenWorkspaceSnapshot(): OpenWorkspaceSnapshot | null {
@@ -248,6 +252,21 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     typeof navigator === "undefined" ? true : navigator.onLine,
   );
   const [offlineOperations, setOfflineOperations] = useState<OfflineOperation[]>([]);
+  const demoStoresRef = useRef<Record<string, DemoStoreSlice>>({});
+
+  const applyStoreSlice = useCallback((slice: DemoStoreSlice) => {
+    setProducts(slice.products);
+    setBatches(slice.batches);
+    setSuppliers(slice.suppliers);
+    setSales(slice.sales);
+    setMovements(slice.movements);
+    setPurchaseOrders(slice.purchaseOrders);
+    setCampaigns(slice.campaigns);
+    setPersistedNotifications(slice.notifications);
+    setSettings(slice.settings);
+    setActivities(slice.activities);
+    setChatHistory(slice.chatHistory);
+  }, []);
 
   const isAuthenticated = Boolean(user);
   const isDemoMode = !isAuthenticated;
@@ -261,42 +280,47 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
   const loadDemoData = useCallback(() => {
     const saved = readOpenWorkspaceSnapshot();
     const seed = groziApi.getDemoWorkspaceSeed();
-    const data = saved ?? {
-      activeBusinessId: seed.businesses[0]!.id,
-      businesses: seed.businesses,
-      products: seed.products,
-      batches: seed.batches,
-      suppliers: seed.suppliers,
-      sales: seed.sales,
-      movements: seed.movements,
-      purchaseOrders: seed.purchaseOrders,
-      campaigns: seed.campaigns,
-      notifications: [],
-      settings: seed.settings,
-      activities: seed.activities,
-      chatHistory: [
-        {
-          who: "ai" as const,
-          text: "Namaste Aarav — I’m Grozi AI, connected to Annapurna Kirana & Fresh Mart (curated Indian retail catalog). Ask me about reorders, expiry rescue, slow-moving stock, or store performance.",
-        },
-      ],
-    };
-    setBusinesses(data.businesses);
-    setActiveBusinessId(data.activeBusinessId);
-    setProducts(data.products);
-    setBatches(data.batches);
-    setSuppliers(data.suppliers);
-    setSales(data.sales);
-    setMovements(data.movements);
-    setPurchaseOrders(data.purchaseOrders);
-    setCampaigns(data.campaigns);
-    setPersistedNotifications(data.notifications);
-    setSettings(data.settings);
-    setActivities(data.activities);
-    setChatHistory(data.chatHistory);
+    const initialBizId = saved?.activeBusinessId ?? seed.businesses[0]!.id;
+    const initialBiz =
+      (saved?.businesses ?? seed.businesses).find((b) => b.id === initialBizId) ??
+      seed.businesses[0]!;
+    const fallbackSlice = groziApi.getDemoStoreDataForBusiness(
+      initialBiz.id,
+      initialBiz.name,
+      true,
+    );
+    const hasStaleSahyadriProducts =
+      saved &&
+      saved.activeBusinessId === "demo-biz-2" &&
+      !saved.products.some((p) => p.businessId === "demo-biz-2");
+
+    const slice: DemoStoreSlice =
+      saved && !hasStaleSahyadriProducts
+        ? {
+            products: saved.products.filter(
+              (p) => !p.businessId || p.businessId === saved.activeBusinessId,
+            ),
+            batches: saved.batches,
+            suppliers: saved.suppliers,
+            sales: saved.sales,
+            movements: saved.movements,
+            purchaseOrders: saved.purchaseOrders,
+            campaigns: saved.campaigns,
+            notifications: saved.notifications,
+            settings: saved.settings,
+            activities: saved.activities,
+            chatHistory: saved.chatHistory,
+          }
+        : fallbackSlice;
+
+    const loadedBusinesses = saved?.businesses ?? seed.businesses;
+    demoStoresRef.current[initialBiz.id] = slice;
+    setBusinesses(loadedBusinesses);
+    setActiveBusinessId(initialBiz.id);
+    applyStoreSlice(slice);
     setError(null);
     setReady(true);
-  }, []);
+  }, [applyStoreSlice]);
 
   const loadAuthenticatedBusiness = useCallback(async (bizId: string, activeUser: UserProfile) => {
     try {
@@ -431,12 +455,56 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
 
   const switchBusiness = useCallback(
     (businessId: string) => {
-      setActiveBusinessId(businessId);
+      if (businessId === activeBusinessId) return;
       if (user) {
+        setActiveBusinessId(businessId);
         void loadAuthenticatedBusiness(businessId, user);
+        return;
       }
+      // Save current demo store's state before switching
+      demoStoresRef.current[activeBusinessId] = {
+        products,
+        batches,
+        suppliers,
+        sales,
+        movements,
+        purchaseOrders,
+        campaigns,
+        notifications: persistedNotifications,
+        settings,
+        activities,
+        chatHistory,
+      };
+      const targetBiz = businesses.find((b) => b.id === businessId);
+      const nextSlice =
+        demoStoresRef.current[businessId] ??
+        groziApi.getDemoStoreDataForBusiness(
+          businessId,
+          targetBiz?.name,
+          Boolean(targetBiz?.isDemo),
+        );
+      demoStoresRef.current[businessId] = nextSlice;
+      setActiveBusinessId(businessId);
+      applyStoreSlice(nextSlice);
     },
-    [user, loadAuthenticatedBusiness],
+    [
+      activeBusinessId,
+      activities,
+      applyStoreSlice,
+      batches,
+      businesses,
+      campaigns,
+      chatHistory,
+      loadAuthenticatedBusiness,
+      movements,
+      persistedNotifications,
+      products,
+      purchaseOrders,
+      sales,
+      settings,
+      suppliers,
+      user,
+    ],
   );
 
   const intelligence = useMemo(
@@ -498,14 +566,34 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
       switchBusiness,
       createBusiness: async (payload, seedDemo = false) => {
         if (!isAuthenticated) {
+          demoStoresRef.current[activeBusinessId] = {
+            products,
+            batches,
+            suppliers,
+            sales,
+            movements,
+            purchaseOrders,
+            campaigns,
+            notifications: persistedNotifications,
+            settings,
+            activities,
+            chatHistory,
+          };
           const created: Business = {
             ...payload,
             id: `demo-${crypto.randomUUID()}`,
-            isDemo: true,
+            isDemo: seedDemo,
             createdAt: new Date().toISOString(),
           };
+          const nextSlice = groziApi.getDemoStoreDataForBusiness(
+            created.id,
+            created.name,
+            seedDemo,
+          );
+          demoStoresRef.current[created.id] = nextSlice;
           setBusinesses((prev) => [...prev, created]);
           setActiveBusinessId(created.id);
+          applyStoreSlice(nextSlice);
           return created;
         }
         const created = await groziApi.createBusiness(payload, seedDemo);
@@ -538,7 +626,13 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
       seedDemoStore: async () => {
         const sb = getSupabaseClient();
         if (!sb || !isAuthenticated) {
-          loadDemoData();
+          const seeded = groziApi.getDemoStoreDataForBusiness(
+            activeBusiness.id,
+            activeBusiness.name,
+            true,
+          );
+          demoStoresRef.current[activeBusiness.id] = seeded;
+          applyStoreSlice(seeded);
           return;
         }
         const { error: seedErr } = await sb.rpc("seed_demo_grocery_store", {
@@ -1109,6 +1203,8 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
       isDemoMode,
       businesses,
       activeBusiness,
+      activeBusinessId,
+      applyStoreSlice,
       switchBusiness,
       refreshWorkspace,
       loadDemoData,
@@ -1121,6 +1217,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
       purchaseOrders,
       campaigns,
       notifications,
+      persistedNotifications,
       settings,
       activities,
       chatHistory,

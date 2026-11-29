@@ -1,5 +1,5 @@
 import { QueryClient } from "@tanstack/react-query";
-import { createRouter, rootRouteId } from "@tanstack/react-router";
+import { createMemoryHistory, createRouter, rootRouteId } from "@tanstack/react-router";
 import { describe, expect, it } from "vitest";
 
 import { routeTree } from "@/routeTree.gen";
@@ -30,4 +30,17 @@ describe("App routing", () => {
     const matches = router.matchRoutes(path);
     expect(matches.at(-1)?.routeId).not.toBe(rootRouteId);
   });
+
+  it.each(["/login", "/signup", "/reset-password"])(
+    "opens the workspace instead of showing credentials for %s",
+    async (path) => {
+      const router = createRouter({
+        routeTree,
+        history: createMemoryHistory({ initialEntries: [path] }),
+        context: { queryClient: new QueryClient() },
+      });
+      await router.load();
+      expect(router.state.location.pathname).toBe("/workspace/overview");
+    },
+  );
 });

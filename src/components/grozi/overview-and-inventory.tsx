@@ -39,7 +39,15 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { buildUpiIntent, generateUpiQrDataUrl, isValidUpiId, normalizeUpiId } from "@/lib/upi";
+import {
+  buildUpiIntent,
+  generateUpiQrDataUrl,
+  getSavedMerchantUpiId,
+  getUpiStorageKey,
+  isValidUpiId,
+  normalizeUpiId,
+  saveMerchantUpiId,
+} from "@/lib/upi";
 import {
   buildCsvString,
   currency,
@@ -1045,7 +1053,7 @@ export function RecordSaleDialog({
   const [upiMessage, setUpiMessage] = useState("");
   const [paymentConfirmed, setPaymentConfirmed] = useState(false);
 
-  const upiStorageKey = `grozi-upi-vpa:${activeBusiness.id}`;
+  const upiStorageKey = getUpiStorageKey(activeBusiness.id);
   const validMerchantUpi = isValidUpiId(merchantUpiId);
 
   useEffect(() => {
@@ -1056,10 +1064,10 @@ export function RecordSaleDialog({
 
   useEffect(() => {
     if (!open || typeof window === "undefined") return;
-    setMerchantUpiId(window.localStorage.getItem(upiStorageKey) ?? "");
+    setMerchantUpiId(getSavedMerchantUpiId(activeBusiness.id));
     setPaymentConfirmed(false);
     setUpiMessage("");
-  }, [open, upiStorageKey]);
+  }, [activeBusiness.id, open, upiStorageKey]);
 
   const total = lines.reduce((sum, l) => {
     const p = products.find((x) => x.id === l.productId);
@@ -1106,6 +1114,7 @@ export function RecordSaleDialog({
         toast.error("Confirm the completed payment in your UPI app before recording the sale.");
         return;
       }
+      setMerchantUpiId(saveMerchantUpiId(activeBusiness.id, merchantUpiId));
     }
     setSubmitting(true);
     try {
@@ -1269,8 +1278,7 @@ export function RecordSaleDialog({
                   }}
                   onBlur={() => {
                     if (isValidUpiId(merchantUpiId) && typeof window !== "undefined") {
-                      window.localStorage.setItem(upiStorageKey, normalizeUpiId(merchantUpiId));
-                      setMerchantUpiId(normalizeUpiId(merchantUpiId));
+                      setMerchantUpiId(saveMerchantUpiId(activeBusiness.id, merchantUpiId));
                       setUpiMessage("Saved securely on this device for this store.");
                     }
                   }}

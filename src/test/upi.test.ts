@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { buildUpiIntent, isValidUpiId, normalizeUpiId } from "@/lib/upi";
+import {
+  buildUpiIntent,
+  getSavedMerchantUpiId,
+  getUpiStorageKey,
+  isValidUpiId,
+  normalizeUpiId,
+  removeSavedMerchantUpiId,
+  saveMerchantUpiId,
+} from "@/lib/upi";
 
 describe("UPI intent helpers", () => {
   it("normalizes and validates a merchant VPA", () => {
@@ -28,5 +36,16 @@ describe("UPI intent helpers", () => {
     expect(() =>
       buildUpiIntent({ payeeAddress: "shop@upi", payeeName: "Shop", amount: 0 }),
     ).toThrow();
+  });
+
+  it("stores UPI setup locally for one business only", () => {
+    localStorage.clear();
+    expect(saveMerchantUpiId("store-a", "  Shop.Owner@OKHDFC  ")).toBe("shop.owner@okhdfc");
+    expect(getSavedMerchantUpiId("store-a")).toBe("shop.owner@okhdfc");
+    expect(getSavedMerchantUpiId("store-b")).toBe("");
+    expect(getUpiStorageKey("store-a")).toBe("grozi-upi-vpa:store-a");
+    expect(() => saveMerchantUpiId("store-a", "invalid")).toThrow();
+    removeSavedMerchantUpiId("store-a");
+    expect(getSavedMerchantUpiId("store-a")).toBe("");
   });
 });

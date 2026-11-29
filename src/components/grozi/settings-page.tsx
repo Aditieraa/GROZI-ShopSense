@@ -11,6 +11,12 @@ import { useWorkspace } from "@/lib/grozi-state";
 import { Card, Field, PageHead } from "@/components/grozi/shared-ui";
 import { LanguageSelector } from "@/components/grozi/language-selector";
 import { useLanguage } from "@/lib/language";
+import {
+  getSavedMerchantUpiId,
+  isValidUpiId,
+  removeSavedMerchantUpiId,
+  saveMerchantUpiId,
+} from "@/lib/upi";
 
 /** Store profile, business rules, and language accessibility preferences. */
 export function SettingsPage() {
@@ -20,11 +26,35 @@ export function SettingsPage() {
   const [savedProfile, setSavedProfile] = useState(false);
   const [localSettings, setLocalSettings] = useState<BusinessSettings>(settings);
   const [newStoreOpen, setNewStoreOpen] = useState(false);
+  const [merchantUpiId, setMerchantUpiId] = useState("");
   const { language } = useLanguage();
 
   useEffect(() => {
     setLocalSettings(settings);
   }, [settings]);
+
+  useEffect(() => {
+    setMerchantUpiId(getSavedMerchantUpiId(activeBusiness.id));
+  }, [activeBusiness.id]);
+
+  const saveUpiSetup = () => {
+    if (!isValidUpiId(merchantUpiId)) {
+      toast.error("Enter a valid merchant UPI ID.");
+      return;
+    }
+    try {
+      setMerchantUpiId(saveMerchantUpiId(activeBusiness.id, merchantUpiId));
+      toast.success("Merchant UPI ID saved for this store");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Could not save UPI setup");
+    }
+  };
+
+  const removeUpiSetup = () => {
+    removeSavedMerchantUpiId(activeBusiness.id);
+    setMerchantUpiId("");
+    toast.success("Merchant UPI setup removed");
+  };
 
   const submitProfile = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -137,6 +167,44 @@ export function SettingsPage() {
               )}
             </Button>
           </form>
+        </Card>
+
+        <Card>
+          <h2 className="font-bold text-brand-ink">UPI payment setup</h2>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Set the UPI ID that should receive POS payments for {activeBusiness.name}. GROZI creates
+            a payment request locally and never stores or verifies UPI credentials.
+          </p>
+          <div className="mt-4 max-w-md">
+            <Label htmlFor="settings-merchant-upi">Merchant UPI ID</Label>
+            <Input
+              id="settings-merchant-upi"
+              inputMode="email"
+              autoComplete="off"
+              value={merchantUpiId}
+              onChange={(event) => setMerchantUpiId(event.target.value)}
+              placeholder="merchant@bank"
+              className="mt-1"
+            />
+            {merchantUpiId && !isValidUpiId(merchantUpiId) && (
+              <p role="alert" className="mt-1 text-xs text-destructive">
+                Enter a valid UPI ID, for example merchant@bank.
+              </p>
+            )}
+            <p className="mt-1 text-xs text-muted-foreground">
+              Saved only on this device for this store.
+            </p>
+          </div>
+          <div className="mt-4 flex flex-wrap gap-2">
+            <Button type="button" onClick={saveUpiSetup}>
+              Save UPI setup
+            </Button>
+            {merchantUpiId && (
+              <Button type="button" variant="outline" onClick={removeUpiSetup}>
+                Remove
+              </Button>
+            )}
+          </div>
         </Card>
 
         <Card>

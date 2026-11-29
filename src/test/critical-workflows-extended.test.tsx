@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { LanguageProvider } from "@/lib/language";
-import { WorkspaceProvider } from "@/lib/grozi-state";
+import { useWorkspace, WorkspaceProvider } from "@/lib/grozi-state";
 import { SuppliersPage } from "@/components/grozi/suppliers-page";
 import { ReportsPage } from "@/components/grozi/reports-page";
 import { SettingsPage } from "@/components/grozi/settings-page";
@@ -134,5 +134,62 @@ describe("Extended Critical Workflows (Suppliers, Reports, Settings, Autonomous 
     expect(remaining[0]?.id).toBe(failOp.id);
     expect(remaining[0]?.id).not.toBe(okOp.id);
     expect(remaining[0]?.status).toBe("needs_review");
+  });
+
+  it("isolates data when switching to Sahyadri Daily Basket and when creating a new store", async () => {
+    function StoreSwitchProbe() {
+      const { activeBusiness, products, sales, switchBusiness, createBusiness } = useWorkspace();
+      return (
+        <div>
+          <p data-testid="biz-name">{activeBusiness.name}</p>
+          <p data-testid="prod-count">{products.length}</p>
+          <p data-testid="first-prod">{products[0]?.name ?? "none"}</p>
+          <p data-testid="sales-count">{sales.length}</p>
+          <button type="button" onClick={() => switchBusiness("demo-biz-2")}>
+            Switch Sahyadri
+          </button>
+          <button
+            type="button"
+            onClick={() =>
+              void createBusiness(
+                {
+                  name: "Kaveri Organic Mart",
+                  ownerName: "Meera",
+                  category: "Organic",
+                  email: "meera@kaveri.in",
+                  phone: "+91 98000 11223",
+                  address: "Jayanagar",
+                  city: "Bengaluru",
+                  pinCode: "560011",
+                  description: "",
+                },
+                false,
+              )
+            }
+          >
+            Create Empty Store
+          </button>
+        </div>
+      );
+    }
+
+    renderWithWorkspace(<StoreSwitchProbe />);
+    expect(await screen.findByText("Annapurna Kirana & Fresh Mart")).toBeTruthy();
+    expect(screen.getByTestId("prod-count").textContent).toBe("20");
+
+    fireEvent.click(screen.getByRole("button", { name: "Switch Sahyadri" }));
+    await waitFor(() => {
+      expect(screen.getByTestId("biz-name").textContent).toBe("Sahyadri Daily Basket");
+    });
+    expect(screen.getByTestId("prod-count").textContent).toBe("12");
+    expect(screen.getByTestId("first-prod").textContent).toBe("Alphonso Mango - Premium");
+    expect(screen.getByTestId("sales-count").textContent).toBe("21");
+
+    fireEvent.click(screen.getByRole("button", { name: "Create Empty Store" }));
+    await waitFor(() => {
+      expect(screen.getByTestId("biz-name").textContent).toBe("Kaveri Organic Mart");
+    });
+    expect(screen.getByTestId("prod-count").textContent).toBe("0");
+    expect(screen.getByTestId("sales-count").textContent).toBe("0");
   });
 });

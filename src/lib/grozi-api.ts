@@ -9,6 +9,13 @@ import {
   initialPurchaseOrders,
   initialStockMovements,
   initialSuppliers,
+  sahyadriActivities,
+  sahyadriBatches,
+  sahyadriCampaigns,
+  sahyadriDemoSales,
+  sahyadriProducts,
+  sahyadriPurchaseOrders,
+  sahyadriStockMovements,
   type Activity,
   type BatchDraft,
   type Business,
@@ -636,7 +643,7 @@ export const groziApi = {
   getDemoWorkspaceSeed() {
     return {
       businesses: structuredClone(demoBusinesses),
-      products: structuredClone(initialProducts),
+      products: structuredClone([...initialProducts, ...sahyadriProducts]),
       batches: structuredClone(initialBatches),
       suppliers: structuredClone(initialSuppliers),
       sales: structuredClone(initialDemoSales),
@@ -645,6 +652,89 @@ export const groziApi = {
       campaigns: structuredClone(initialCampaigns),
       activities: structuredClone(initialActivities),
       settings: structuredClone(defaultBusinessSettings),
+    };
+  },
+
+  /** Returns demo products for a specific business in demo/offline mode. */
+  getDemoProductsForBusiness(businessId: string): Product[] {
+    if (businessId === "demo-biz-2") {
+      return structuredClone(sahyadriProducts);
+    }
+    return structuredClone(initialProducts);
+  },
+
+  /** Returns the complete isolated demo dataset for a given store. */
+  getDemoStoreDataForBusiness(businessId: string, businessName?: string, seedDemo = true) {
+    if (businessId === "demo-biz-2") {
+      return {
+        products: structuredClone(sahyadriProducts),
+        batches: structuredClone(sahyadriBatches),
+        suppliers: structuredClone(initialSuppliers),
+        sales: structuredClone(sahyadriDemoSales),
+        movements: structuredClone(sahyadriStockMovements),
+        purchaseOrders: structuredClone(sahyadriPurchaseOrders),
+        campaigns: structuredClone(sahyadriCampaigns),
+        notifications: [] as NotificationItem[],
+        settings: structuredClone(defaultBusinessSettings),
+        activities: structuredClone(sahyadriActivities),
+        chatHistory: [
+          {
+            who: "ai" as const,
+            text: "Namaste Aarav — I'm Grozi AI, connected to Sahyadri Daily Basket (Pune regional catalog). Ask me about Alphonso mango stock, Solkadhi expiry rescue, or Pune store analytics.",
+          },
+        ] as ChatMessage[],
+      };
+    }
+
+    if (businessId === "demo-biz-1" || seedDemo) {
+      const storeLabel = businessName ?? "Annapurna Kirana & Fresh Mart";
+      return {
+        products: structuredClone(initialProducts).map((p) => ({ ...p, businessId })),
+        batches: structuredClone(initialBatches),
+        suppliers: structuredClone(initialSuppliers),
+        sales: structuredClone(initialDemoSales),
+        movements: structuredClone(initialStockMovements),
+        purchaseOrders: structuredClone(initialPurchaseOrders),
+        campaigns: structuredClone(initialCampaigns),
+        notifications: [] as NotificationItem[],
+        settings: structuredClone(defaultBusinessSettings),
+        activities: structuredClone(initialActivities),
+        chatHistory: [
+          {
+            who: "ai" as const,
+            text: `Namaste — I'm Grozi AI, connected to ${storeLabel}. Ask me about reorders, expiry rescue, slow-moving stock, or store performance.`,
+          },
+        ] as ChatMessage[],
+      };
+    }
+
+    // Newly registered/created empty store in demo mode
+    const storeLabel = businessName ?? "your new store";
+    return {
+      products: [] as Product[],
+      batches: [] as InventoryBatch[],
+      suppliers: structuredClone(initialSuppliers),
+      sales: [] as Sale[],
+      movements: [] as StockMovement[],
+      purchaseOrders: [] as PurchaseOrder[],
+      campaigns: [] as MarketingCampaign[],
+      notifications: [] as NotificationItem[],
+      settings: structuredClone(defaultBusinessSettings),
+      activities: [
+        {
+          id: `act-${crypto.randomUUID()}`,
+          title: "Store created",
+          detail: `${storeLabel} is ready. Add products in Inventory or scan barcodes in Vision.`,
+          time: "Just now",
+          icon: "🏪",
+        },
+      ] as Activity[],
+      chatHistory: [
+        {
+          who: "ai" as const,
+          text: `Welcome to ${storeLabel}! Your store workspace is live and isolated. Add products in Inventory or ask me how to set up your first stock & UPI promos.`,
+        },
+      ] as ChatMessage[],
     };
   },
 

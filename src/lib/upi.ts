@@ -14,6 +14,30 @@ export function isValidUpiId(value: string): boolean {
   return UPI_ID_PATTERN.test(normalizeUpiId(value));
 }
 
+export function getUpiStorageKey(businessId: string): string {
+  return `grozi-upi-vpa:${businessId}`;
+}
+
+export function getSavedMerchantUpiId(businessId: string): string {
+  if (typeof window === "undefined") return "";
+  return normalizeUpiId(window.localStorage.getItem(getUpiStorageKey(businessId)) ?? "");
+}
+
+export function saveMerchantUpiId(businessId: string, upiId: string): string {
+  const normalized = normalizeUpiId(upiId);
+  if (!isValidUpiId(normalized)) throw new Error("Enter a valid merchant UPI ID.");
+  if (typeof window !== "undefined") {
+    window.localStorage.setItem(getUpiStorageKey(businessId), normalized);
+  }
+  return normalized;
+}
+
+export function removeSavedMerchantUpiId(businessId: string): void {
+  if (typeof window !== "undefined") {
+    window.localStorage.removeItem(getUpiStorageKey(businessId));
+  }
+}
+
 export type UpiIntentInput = {
   payeeAddress: string;
   payeeName: string;
