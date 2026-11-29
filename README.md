@@ -2,7 +2,7 @@
 
 **Built for PromptWars × TechVanza — ShopSense: AI-Powered Inventory & Hyperlocal Promo Assistant.**
 
-GROZI helps independent neighbourhood businesses (kiranas, groceries, bakeries, pharmacies, and boutiques) prevent stock losses, predict demand, and turn excess or near-expiry inventory into timely local promotions using AI.
+GROZI — AI-Powered Inventory & Hyperlocal Promo Assistant for PromptWars × TechVanza. A complete ShopSense implementation for independent groceries, kiranas, bakeries, pharmacies, and boutiques, featuring FEFO inventory management, batch-level expiry protection, stock triage, demand forecasting, dead-stock detection, supplier reorders, supplier returns, POS sales, UPI payment QR setup, expense tracking, monthly/yearly turnover reports, WhatsApp promotions, printable QR posters, customer storefront with cart and favorites, barcode/QR scanning, voice-first regional guidance, Google sign-in support, Hindi/Hinglish/regional-language copy, AI medical and prescription safeguards, offline sync, Supabase PostgreSQL/RLS, transactional workflows, PDF/CSV reports, and a no-login public demo.
 
 ## Public Evaluation Links
 
