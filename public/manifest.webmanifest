@@ -1,0 +1,11 @@
+{
+  "name": "GROZI | Smart Inventory",
+  "short_name": "GROZI",
+  "description": "Smart Inventory. Smarter Commerce.",
+  "icons": [
+    { "src": "/grozi-icon.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ],
+  "theme_color": "#8064D9",
+  "background_color": "#F7F5FF",
+  "display": "standalone"
+}

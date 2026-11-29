@@ -1,0 +1,39 @@
+project_id = "sfcmilcraphjzvmvlgds"
+
+[api]
+enabled = true
+port = 54321
+schemas = ["public", "graphql_public"]
+extra_search_path = ["public", "extensions"]
+max_rows = 1000
+
+[db]
+port = 54322
+major_version = 15
+
+[studio]
+enabled = true
+port = 54323
+
+[storage]
+enabled = true
+file_size_limit = "10MiB"
+
+[auth]
+enabled = true
+site_url = "http://localhost:3000"
+additional_redirect_urls = ["http://localhost:3000/reset-password", "http://localhost:3000/workspace/overview"]
+jwt_expiry = 3600
+enable_signup = true
+
+[functions.ai-copilot]
+verify_jwt = true
+
+[functions.ai-promotions]
+verify_jwt = true
+
+[functions.ml-intelligence]
+verify_jwt = true
+
+[functions.scheduled-alerts]
+verify_jwt = false

@@ -1,0 +1,19 @@
+{
+  "include": ["./**/*.ts", "./types.d.ts"],
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "moduleResolution": "Bundler",
+    "allowImportingTsExtensions": true,
+    "noEmit": true,
+    "strict": true,
+    "noImplicitAny": false,
+    "skipLibCheck": true,
+    "baseUrl": ".",
+    "paths": {
+      "https://deno.land/std@0.224.0/http/server.ts": ["./types.d.ts"],
+      "https://esm.sh/@supabase/supabase-js@2.49.1": ["./types.d.ts"]
+    }
+  }
+}

@@ -1,0 +1,4 @@
+-- See migration supabase/migrations/202611290004_seed_rpc.sql for the Indian Kaggle BigBasket
+-- `seed_demo_grocery_store(p_business_id UUID)` function.
+-- You can execute `SELECT public.seed_demo_grocery_store('<business-uuid>');` as an authenticated
+-- business member to populate the 20-SKU Indian grocery dataset (is_demo = TRUE).

@@ -1,0 +1,169 @@
+// @vitest-environment node
+import { describe, expect, it } from "vitest";
+import { handleApiRequest } from "@/server/ai-handlers";
+import { groziApi } from "@/lib/grozi-api";
+import { validateProductDraft, type Product, type ProductDraft } from "@/lib/grozi-data";
+import { forecastProductDemand, detectDeadStock, analyzeBatchExpiry } from "@/lib/ml-engine";
+
+describe("Security, Negative & Integration Guards", () => {
+  it("adds nosniff and cache-control security headers to API responses", async () => {
+    const res = await handleApiRequest(new Request("http://localhost:3000/api/health"), {});
+    expect(res?.headers.get("x-content-type-options")).toBe("nosniff");
+    expect(res?.headers.get("cache-control")).toBe("no-store");
+  });
+
+  it("returns 404 JSON for unknown /api routes", async () => {
+    const res = await handleApiRequest(new Request("http://localhost:3000/api/does-not-exist"), {});
+    expect(res?.status).toBe(404);
+  });
+
+  it("rejects empty or oversized (>6MB) audio uploads and unsupported MIME types on /api/ai/voice-transcribe", async () => {
+    const emptyForm = new FormData();
+    emptyForm.append("audio", new Blob([], { type: "audio/webm" }), "empty.webm");
+    const emptyRes = await handleApiRequest(
+      new Request("http://localhost:3000/api/ai/voice-transcribe", {
+        method: "POST",
+        body: emptyForm,
+      }),
+      { GROQ_VOICE_API_KEY: "test-key" },
+    );
+    expect(emptyRes?.status).toBe(400);
+
+    const bigHeaderRes = await handleApiRequest(
+      new Request("http://localhost:3000/api/ai/voice-transcribe", {
+        method: "POST",
+        headers: { "content-length": String(7 * 1024 * 1024 + 10) },
+        body: emptyForm,
+      }),
+      { GROQ_VOICE_API_KEY: "test-key" },
+    );
+    expect(bigHeaderRes?.status).toBe(400);
+
+    const badMimeForm = new FormData();
+    badMimeForm.append(
+      "audio",
+      new Blob(["<script>alert(1)</script>"], { type: "text/html" }),
+      "x.html",
+    );
+    const mimeRes = await handleApiRequest(
+      new Request("http://localhost:3000/api/ai/voice-transcribe", {
+        method: "POST",
+        body: badMimeForm,
+      }),
+      { GROQ_VOICE_API_KEY: "test-key" },
+    );
+    expect(mimeRes?.status).toBe(400);
+  });
+
+  it("rejects empty TTS synthesis text and returns 503 for invoice parsing when Groq key is absent", async () => {
+    const ttsRes = await handleApiRequest(
+      new Request("http://localhost:3000/api/ai/voice-tts", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text: "   ", lang: "hi" }),
+      }),
+      {},
+    );
+    expect(ttsRes?.status).toBe(400);
+
+    const invRes = await handleApiRequest(
+      new Request("http://localhost:3000/api/ai/parse-invoice", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ invoiceText: "20x Amul Milk 500ml cost 24 price 27" }),
+      }),
+      { GROQ_API_KEY: "" },
+    );
+    expect(invRes?.status).toBe(503);
+  });
+
+  it("rejects invalid copilot payloads and does not leak secret env keys in error output", async () => {
+    const secret = "gsk_super_secret_should_never_leak_12345";
+    const res = await handleApiRequest(
+      new Request("http://localhost:3000/api/ai/copilot", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ query: "" }),
+      }),
+      { GROQ_API_KEY: secret },
+    );
+    expect(res?.status).toBe(400);
+    const body = await res!.text();
+    expect(body).not.toContain(secret);
+  });
+
+  it("blocks invalid MIME or oversized (>5MB) product image uploads in groziApi", async () => {
+    const badFile = new File(["pdf"], "doc.pdf", { type: "application/pdf" });
+    await expect(groziApi.uploadProductImage("biz-1", badFile)).rejects.toThrow(
+      /PNG, JPEG, or WebP/i,
+    );
+
+    const largeBytes = new Uint8Array(5 * 1024 * 1024 + 50);
+    const largeImage = new File([largeBytes], "huge.png", { type: "image/png" });
+    await expect(groziApi.uploadProductImage("biz-1", largeImage)).rejects.toThrow(
+      /5 MB or smaller/i,
+    );
+  });
+
+  it("validates negative product inputs, boundary dates, and zero-sales ML edge cases cleanly", () => {
+    const draft: ProductDraft = {
+      name: "Organic Curd",
+      sku: "CURD-1",
+      category: "Dairy",
+      unit: "cup",
+      cost: 20,
+      price: 25,
+      stock: 0,
+      minStock: -2,
+      supplierId: "s-1",
+      icon: "🥛",
+      sold7: 0,
+    };
+    expect(validateProductDraft(draft)).toContain("non-negative");
+
+    const zeroSalesProduct: Product = {
+      id: "zero-1",
+      name: "Herbal Tea Box",
+      sku: "TEA-0",
+      category: "Beverages",
+      unit: "box",
+      cost: 80,
+      price: 120,
+      stock: 15,
+      minStock: 5,
+      supplierId: "s-1",
+      icon: "🍵",
+      sold7: 0,
+      sold30: 0,
+      lastSoldAt: "2026-09-01",
+    };
+
+    const forecast = forecastProductDemand(zeroSalesProduct, [], 14, 2, new Date("2026-11-29"));
+    expect(forecast.predictedDemand).toBeGreaterThanOrEqual(0);
+    expect(forecast.confidenceScore).toBeGreaterThan(0);
+
+    const dead = detectDeadStock([zeroSalesProduct], { deadStockDays: 21 }, new Date("2026-11-29"));
+    expect(dead).toHaveLength(1);
+    expect(dead[0]?.capitalTiedUp).toBe(1200);
+
+    const expiryRisks = analyzeBatchExpiry(
+      [zeroSalesProduct],
+      [
+        {
+          id: "b-exp",
+          productId: "zero-1",
+          batchNumber: "B-1",
+          quantity: 4,
+          initialQuantity: 4,
+          purchasePrice: 80,
+          expiryDate: "2026-11-25",
+          receivedAt: "2026-10-01",
+          status: "active",
+        },
+      ],
+      new Date("2026-11-29"),
+    );
+    expect(expiryRisks[0]?.canSellOrPromote).toBe(false);
+    expect(expiryRisks[0]?.severity).toBe("expired");
+  });
+});

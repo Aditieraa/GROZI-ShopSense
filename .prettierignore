@@ -1,0 +1,9 @@
+node_modules
+.output
+.vinxi
+.tanstack
+.wrangler
+dist
+dist-ssr
+coverage
+tmp
