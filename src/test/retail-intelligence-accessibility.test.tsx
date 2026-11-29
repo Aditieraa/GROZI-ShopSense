@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { LanguageProvider } from "@/lib/language";
 import { WorkspaceProvider } from "@/lib/grozi-state";
 import { RetailIntelligencePage } from "@/components/grozi/retail-intelligence-page";
+import { axe } from "jest-axe";
 
 vi.mock("@tanstack/react-router", () => ({
   Link: ({ children, ...props }: AnchorHTMLAttributes<HTMLAnchorElement>) => (
@@ -20,7 +21,7 @@ afterEach(() => {
 
 describe("Autonomous Store Manager accessibility", () => {
   it("exposes named controls, live status, headings, and action buttons", async () => {
-    render(
+    const { container } = render(
       <LanguageProvider>
         <WorkspaceProvider>
           <RetailIntelligencePage />
@@ -36,5 +37,7 @@ describe("Autonomous Store Manager accessibility", () => {
     expect(screen.getByLabelText(/Delivery receipt lines/i)).toBeTruthy();
     expect(screen.getByLabelText(/Supplier invoice lines/i)).toBeTruthy();
     expect(screen.getAllByRole("button", { name: /^Accept$/i }).length).toBeGreaterThan(0);
+    const accessibility = await axe(container);
+    expect(accessibility.violations).toEqual([]);
   });
 });

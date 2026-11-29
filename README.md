@@ -85,6 +85,8 @@ ml-service/                  # Optional Python FastAPI + scikit-learn ML microse
 2. **Verify quality gates**
    ```sh
    npm run format
+   npm run check
+   npm run test:coverage
    npx tsc --noEmit
    npx tsc --noEmit -p supabase/functions/tsconfig.json
    npm run lint
