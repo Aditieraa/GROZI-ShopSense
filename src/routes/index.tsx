@@ -128,7 +128,7 @@ function LandingPage() {
           <LanguageSelector className="hidden lg:inline-flex" />
           <div className="flex items-center gap-2 sm:gap-3">
             <Button asChild variant="ghost" className="hidden sm:inline-flex">
-              <Link to="/workspace/overview">{t("Open demo")}</Link>
+              <Link to="/workspace/overview">{t("Open workspace")}</Link>
             </Button>
             <Button asChild size="sm" className="rounded-full px-5">
               <Link to="/workspace/overview">
@@ -205,7 +205,7 @@ function LandingPage() {
               variant="outline"
               className="rounded-full border-primary/20 bg-card px-7"
             >
-              <Link to="/signup">
+              <Link to="/workspace/overview">
                 {t("Get started")} <ArrowUpRight size={16} />
               </Link>
             </Button>
@@ -433,7 +433,7 @@ function LandingPage() {
                   </span>
                   <div>
                     <p className="text-sm font-semibold">Today's store pulse</p>
-                    <p className="text-xs text-primary-foreground/70">A demo insight</p>
+                    <p className="text-xs text-primary-foreground/70">A current insight</p>
                   </div>
                 </div>
                 <p className="mt-5 text-sm leading-6 text-primary-foreground/90">
@@ -485,7 +485,7 @@ function LandingPage() {
           </Link>
           <p>Smart Inventory. Smarter Commerce.</p>
           <Button asChild variant="ghost" size="sm">
-            <Link to="/signup">
+            <Link to="/workspace/overview">
               {t("Get started")} <ArrowRight size={15} />
             </Link>
           </Button>

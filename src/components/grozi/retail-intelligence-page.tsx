@@ -377,7 +377,7 @@ export function RetailIntelligencePage() {
           <SectionHeading
             icon={<TrendingUp size={18} />}
             title="Neighbourhood Demand Pulse"
-            subtitle="Privacy-preserving aggregate only · demo signal shown"
+            subtitle="Privacy-preserving aggregate only · sample signal shown"
           />
           <p className="mt-3 rounded-xl bg-muted/50 p-3 text-xs leading-5 text-muted-foreground">
             <ShieldCheck size={14} className="mr-1 inline text-brand-green" />

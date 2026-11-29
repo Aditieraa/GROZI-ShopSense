@@ -106,6 +106,45 @@ type WorkspaceState = {
 };
 
 const WorkspaceContext = createContext<WorkspaceState | null>(null);
+const OPEN_WORKSPACE_STORAGE_KEY = "grozi-open-workspace-v1";
+
+type OpenWorkspaceSnapshot = {
+  activeBusinessId: string;
+  businesses: Business[];
+  products: Product[];
+  batches: InventoryBatch[];
+  suppliers: Supplier[];
+  sales: Sale[];
+  movements: StockMovement[];
+  purchaseOrders: PurchaseOrder[];
+  campaigns: MarketingCampaign[];
+  notifications: NotificationItem[];
+  settings: BusinessSettings;
+  activities: Activity[];
+  chatHistory: ChatMessage[];
+};
+
+function readOpenWorkspaceSnapshot(): OpenWorkspaceSnapshot | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const stored = window.localStorage.getItem(OPEN_WORKSPACE_STORAGE_KEY);
+    if (!stored) return null;
+    const parsed = JSON.parse(stored) as Partial<OpenWorkspaceSnapshot>;
+    if (
+      !Array.isArray(parsed.businesses) ||
+      !Array.isArray(parsed.products) ||
+      !Array.isArray(parsed.batches) ||
+      !Array.isArray(parsed.sales) ||
+      !parsed.activeBusinessId ||
+      !parsed.settings
+    ) {
+      return null;
+    }
+    return parsed as OpenWorkspaceSnapshot;
+  } catch {
+    return null;
+  }
+}
 
 function deriveNotifications(
   products: Product[],
@@ -220,25 +259,41 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
   );
 
   const loadDemoData = useCallback(() => {
+    const saved = readOpenWorkspaceSnapshot();
     const seed = groziApi.getDemoWorkspaceSeed();
-    setBusinesses(seed.businesses);
-    setActiveBusinessId(seed.businesses[0]!.id);
-    setProducts(seed.products);
-    setBatches(seed.batches);
-    setSuppliers(seed.suppliers);
-    setSales(seed.sales);
-    setMovements(seed.movements);
-    setPurchaseOrders(seed.purchaseOrders);
-    setCampaigns(seed.campaigns);
-    setPersistedNotifications([]);
-    setSettings(seed.settings);
-    setActivities(seed.activities);
-    setChatHistory([
-      {
-        who: "ai",
-        text: "Namaste Aarav — I’m Grozi AI, connected to Annapurna Kirana & Fresh Mart (curated Indian Kaggle BigBasket catalog). Ask me about reorders, expiry rescue, slow-moving stock, or store performance.",
-      },
-    ]);
+    const data = saved ?? {
+      activeBusinessId: seed.businesses[0]!.id,
+      businesses: seed.businesses,
+      products: seed.products,
+      batches: seed.batches,
+      suppliers: seed.suppliers,
+      sales: seed.sales,
+      movements: seed.movements,
+      purchaseOrders: seed.purchaseOrders,
+      campaigns: seed.campaigns,
+      notifications: [],
+      settings: seed.settings,
+      activities: seed.activities,
+      chatHistory: [
+        {
+          who: "ai" as const,
+          text: "Namaste Aarav — I’m Grozi AI, connected to Annapurna Kirana & Fresh Mart (curated Indian retail catalog). Ask me about reorders, expiry rescue, slow-moving stock, or store performance.",
+        },
+      ],
+    };
+    setBusinesses(data.businesses);
+    setActiveBusinessId(data.activeBusinessId);
+    setProducts(data.products);
+    setBatches(data.batches);
+    setSuppliers(data.suppliers);
+    setSales(data.sales);
+    setMovements(data.movements);
+    setPurchaseOrders(data.purchaseOrders);
+    setCampaigns(data.campaigns);
+    setPersistedNotifications(data.notifications);
+    setSettings(data.settings);
+    setActivities(data.activities);
+    setChatHistory(data.chatHistory);
     setError(null);
     setReady(true);
   }, []);
@@ -319,6 +374,46 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     });
     return () => sub.subscription.unsubscribe();
   }, [refreshWorkspace]);
+
+  useEffect(() => {
+    if (isAuthenticated || !ready || typeof window === "undefined") return;
+    const snapshot: OpenWorkspaceSnapshot = {
+      activeBusinessId,
+      businesses,
+      products,
+      batches,
+      suppliers,
+      sales,
+      movements,
+      purchaseOrders,
+      campaigns,
+      notifications: persistedNotifications,
+      settings,
+      activities,
+      chatHistory,
+    };
+    try {
+      window.localStorage.setItem(OPEN_WORKSPACE_STORAGE_KEY, JSON.stringify(snapshot));
+    } catch {
+      // The workspace remains usable if a browser blocks local storage.
+    }
+  }, [
+    activeBusinessId,
+    activities,
+    batches,
+    businesses,
+    campaigns,
+    chatHistory,
+    isAuthenticated,
+    movements,
+    persistedNotifications,
+    products,
+    purchaseOrders,
+    ready,
+    sales,
+    settings,
+    suppliers,
+  ]);
 
   useEffect(() => {
     const refreshConnectivity = () => {

@@ -6,30 +6,20 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { groziApi } from "@/lib/grozi-api";
 import type { BusinessSettings } from "@/lib/grozi-data";
 import { useWorkspace } from "@/lib/grozi-state";
 import { Card, Field, PageHead } from "@/components/grozi/shared-ui";
 import { LanguageSelector } from "@/components/grozi/language-selector";
 import { useLanguage } from "@/lib/language";
 
-/** Store profile, business rules, language accessibility preferences, and password/demo management. */
+/** Store profile, business rules, and language accessibility preferences. */
 export function SettingsPage() {
-  const {
-    activeBusiness,
-    settings,
-    isAuthenticated,
-    updateBusiness,
-    updateSettings,
-    createBusiness,
-    seedDemoStore,
-  } = useWorkspace();
+  const { activeBusiness, settings, updateBusiness, updateSettings, createBusiness } =
+    useWorkspace();
 
   const [savedProfile, setSavedProfile] = useState(false);
   const [localSettings, setLocalSettings] = useState<BusinessSettings>(settings);
   const [newStoreOpen, setNewStoreOpen] = useState(false);
-  const [newPassword, setNewPassword] = useState("");
-  const [seeding, setSeeding] = useState(false);
   const { language } = useLanguage();
 
   useEffect(() => {
@@ -253,56 +243,11 @@ export function SettingsPage() {
         </Card>
 
         <Card>
-          <h2 className="font-bold text-brand-ink">Security &amp; demo seed</h2>
-          <p className="mt-1 text-xs text-muted-foreground">
-            {isAuthenticated
-              ? "Manage your account password or populate sample grocery store data."
-              : "Sign in to persist multi-business data and security settings in PostgreSQL."}
+          <h2 className="font-bold text-brand-ink">Open evaluation workspace</h2>
+          <p className="mt-1 text-xs leading-5 text-muted-foreground">
+            No account or password is required. Changes are validated in the browser and remain
+            available while you explore this workspace.
           </p>
-          {isAuthenticated && (
-            <div className="mt-4 flex flex-wrap gap-2">
-              <Input
-                type="password"
-                placeholder="New password (min 6 chars)"
-                value={newPassword}
-                onChange={(e) => setNewPassword(e.target.value)}
-                className="max-w-xs"
-              />
-              <Button
-                variant="outline"
-                onClick={() => {
-                  if (newPassword.length < 6) {
-                    toast.error("Password must be at least 6 characters.");
-                    return;
-                  }
-                  void groziApi
-                    .updatePassword(newPassword)
-                    .then(() => {
-                      setNewPassword("");
-                      toast.success("Password updated");
-                    })
-                    .catch((err) =>
-                      toast.error(err instanceof Error ? err.message : "Update failed"),
-                    );
-                }}
-              >
-                Update password
-              </Button>
-              <Button
-                variant="outline"
-                disabled={seeding}
-                onClick={() => {
-                  setSeeding(true);
-                  void seedDemoStore()
-                    .then(() => toast.success("Demo grocery dataset added (marked is_demo)"))
-                    .catch((err) => toast.error(err instanceof Error ? err.message : "Seed failed"))
-                    .finally(() => setSeeding(false));
-                }}
-              >
-                {seeding ? "Seeding…" : "Seed demo grocery data"}
-              </Button>
-            </div>
-          )}
         </Card>
       </div>
 

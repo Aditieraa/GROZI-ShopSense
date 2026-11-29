@@ -23,14 +23,13 @@ export function PageHead({
   title: string;
   children?: ReactNode;
 }) {
-  const { activeBusiness, isDemoMode } = useWorkspace();
+  const { activeBusiness } = useWorkspace();
   const { t } = useLanguage();
   return (
     <div className="mb-7 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
       <div>
         <p className="text-xs font-bold uppercase tracking-[.14em] text-primary">
           {eyebrow ? t(eyebrow) : activeBusiness.name}
-          {isDemoMode && !eyebrow ? " · Demo" : ""}
         </p>
         <h1 className="display-font mt-1.5 text-2xl font-extrabold tracking-tight text-brand-ink sm:text-3xl">
           {t(title)}

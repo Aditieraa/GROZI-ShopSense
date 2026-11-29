@@ -83,7 +83,6 @@ function WorkspaceFrame() {
   const {
     user,
     isAuthenticated,
-    isDemoMode,
     businesses,
     activeBusiness,
     switchBusiness,
@@ -202,9 +201,6 @@ function WorkspaceFrame() {
                 }`}
               >
                 <span className="truncate">{biz.name}</span>
-                {biz.isDemo && (
-                  <span className="ml-2 rounded bg-muted px-1.5 py-0.5 text-[9px]">DEMO</span>
-                )}
               </button>
             ))}
             <Link
@@ -312,7 +308,6 @@ function WorkspaceFrame() {
     displayName,
     initials,
     isAuthenticated,
-    isDemoMode,
     onSignOut: async () => {
       try {
         await signOut();
@@ -409,7 +404,6 @@ function WorkspaceTopbar({
   displayName,
   initials,
   isAuthenticated,
-  isDemoMode,
   onSignOut,
   mobile = false,
   onMenu,
@@ -433,7 +427,6 @@ function WorkspaceTopbar({
   displayName: string;
   initials: string;
   isAuthenticated: boolean;
-  isDemoMode: boolean;
   onSignOut: () => Promise<void>;
   mobile?: boolean;
   onMenu?: () => void;
@@ -474,11 +467,9 @@ function WorkspaceTopbar({
             ↵
           </kbd>
         </form>
-        {isDemoMode && (
-          <span className="hidden shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-primary/20 bg-brand-soft px-3 py-1 text-[11px] font-semibold text-brand-deep lg:inline-flex">
-            Demo store · open access
-          </span>
-        )}
+        <span className="hidden shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-primary/20 bg-brand-soft px-3 py-1 text-[11px] font-semibold text-brand-deep lg:inline-flex">
+          Open workspace
+        </span>
       </div>
       <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
         <LanguageSelector compact className="hidden sm:inline-flex" />
@@ -559,7 +550,7 @@ function WorkspaceTopbar({
           <span className="hidden text-left sm:block">
             <span className="block text-xs font-bold text-brand-ink">{displayName}</span>
             <span className="block text-[10px] text-muted-foreground">
-              {isAuthenticated ? "Owner" : "Demo Owner"}
+              {isAuthenticated ? "Owner" : "Store owner"}
             </span>
           </span>
           <ChevronDown size={14} className="hidden text-muted-foreground sm:block" />

@@ -14,6 +14,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, PageHead } from "@/components/grozi/shared-ui";
+import { findCatalogProduct, getBarcodeCheck } from "@/lib/barcode";
 import { estimateShelfGaps, type ShelfBand } from "@/lib/retail-intelligence";
 import { useWorkspace } from "@/lib/grozi-state";
 
@@ -120,18 +121,16 @@ export function GroziVisionPage() {
 
       setScannedCode(cleaned);
       setManualCode(cleaned);
-      const normalized = cleaned.toLowerCase();
-      const match = products.find(
-        (product) =>
-          (product.barcode ?? "").toLowerCase() === normalized ||
-          product.sku.toLowerCase() === normalized,
-      );
+      const match = findCatalogProduct(products, cleaned);
       setSelectedProductId(match?.id ?? null);
       if (match) {
         toast.success(`Scanned ${match.name} (${cleaned}). Confirm stock update on the right.`);
       } else {
+        const checksum = getBarcodeCheck(cleaned);
         toast.info(
-          `Decoded barcode ${cleaned} — not registered in this store yet. Add it from Inventory or enter a SKU.`,
+          checksum === "invalid"
+            ? `Decoded ${cleaned}, but its EAN/UPC checksum is invalid. Re-scan a sharp, fully visible code before adding it.`
+            : `Decoded barcode ${cleaned} — not registered in this store yet. Add it from Inventory or enter a SKU.`,
         );
       }
     },
@@ -146,21 +145,26 @@ export function GroziVisionPage() {
 
       const NativeDetector = getBarcodeDetector();
       if (NativeDetector) {
-        const detector = new NativeDetector({ formats: supportedFormats });
-        setLiveDetecting(true);
-        nativeTimerRef.current = window.setInterval(() => {
-          if (!videoRef.current || videoRef.current.readyState < 2) return;
-          void detector
-            .detect(videoRef.current)
-            .then((detections) => {
-              const code = detections[0]?.rawValue;
-              if (code) findProduct(code, true);
-            })
-            .catch(() => {
-              // Ignore transient frame decode failures
-            });
-        }, 350);
-        return;
+        try {
+          const detector = new NativeDetector({ formats: supportedFormats });
+          setLiveDetecting(true);
+          nativeTimerRef.current = window.setInterval(() => {
+            if (!videoRef.current || videoRef.current.readyState < 2) return;
+            void detector
+              .detect(videoRef.current)
+              .then((detections) => {
+                const code = detections[0]?.rawValue;
+                if (code) findProduct(code, true);
+              })
+              .catch(() => {
+                // Ignore transient frame decode failures; the next camera frame retries.
+              });
+          }, 350);
+          return;
+        } catch {
+          // Some browsers expose BarcodeDetector but reject an unsupported format list.
+          // Fall through to the cross-browser ZXing reader.
+        }
       }
 
       try {
@@ -233,22 +237,47 @@ export function GroziVisionPage() {
         }
       }
 
-      const canvas = document.createElement("canvas");
-      canvas.width = video.videoWidth;
-      canvas.height = video.videoHeight;
-      const ctx = canvas.getContext("2d");
-      if (ctx) {
-        ctx.drawImage(video, 0, 0);
-        const reader = await createUniversalBarcodeReader();
-        const result = await reader.decodeFromImageUrl(canvas.toDataURL("image/png"));
-        const code = result.getText().trim();
-        if (code) {
-          findProduct(code);
-          return;
+      const frameAttempts = [
+        { x: 0, y: 0, width: video.videoWidth, height: video.videoHeight },
+        {
+          x: Math.round(video.videoWidth * 0.19),
+          y: Math.round(video.videoHeight * 0.18),
+          width: Math.round(video.videoWidth * 0.62),
+          height: Math.round(video.videoHeight * 0.64),
+        },
+      ];
+      for (const frame of frameAttempts) {
+        const canvas = document.createElement("canvas");
+        canvas.width = frame.width;
+        canvas.height = frame.height;
+        const ctx = canvas.getContext("2d");
+        if (!ctx) continue;
+        ctx.drawImage(
+          video,
+          frame.x,
+          frame.y,
+          frame.width,
+          frame.height,
+          0,
+          0,
+          frame.width,
+          frame.height,
+        );
+        try {
+          const reader = await createUniversalBarcodeReader();
+          const result = await reader.decodeFromImageUrl(canvas.toDataURL("image/png"));
+          reader.reset?.();
+          const code = result.getText().trim();
+          if (code) {
+            findProduct(code);
+            return;
+          }
+        } catch {
+          // Try the guided centre crop before reporting that the frame cannot be read.
         }
       }
       toast.info(
-        "No barcode or QR code detected in this frame. Hold the barcode closer with good lighting.",
+        "No readable barcode or QR code in this frame. Hold a valid code flat inside the guide with its full quiet zone visible.",
       );
     } catch {
       toast.info("No barcode or QR code detected yet. Keep the code sharp and well lit.");
@@ -467,7 +496,8 @@ export function GroziVisionPage() {
           </div>
           <p className="mt-3 text-xs text-muted-foreground">
             Universal live EAN-13, UPC-A, Code-128 &amp; QR decoding works on Windows, macOS,
-            Android, and iOS — hold any barcode inside the frame guide.
+            Android, and iOS — hold a complete, valid code inside the frame guide. Frame scanning
+            retries both the full image and the guide area.
           </p>
           {capturedFile && (
             <div className="mt-4 rounded-xl border border-primary/20 bg-brand-soft/45 p-3">
@@ -610,6 +640,12 @@ export function GroziVisionPage() {
                   This code is not yet mapped in your catalog. Unknown codes are never added
                   automatically.
                 </p>
+                {getBarcodeCheck(scannedCode) === "invalid" && (
+                  <p className="rounded-lg bg-amber-50 p-2 text-amber-900">
+                    This numeric code has an invalid EAN/UPC check digit. Verify the full label
+                    before creating a catalog record.
+                  </p>
+                )}
                 <div className="flex flex-wrap gap-2">
                   <Button
                     type="button"
