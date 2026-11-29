@@ -92,6 +92,11 @@ const InvoiceParseSchema = z.object({
   invoiceText: z.string().trim().min(10).max(8000),
 });
 
+const WhatsAppWebhookSchema = z.object({
+  object: z.literal("whatsapp_business_account"),
+  entry: z.array(z.unknown()).min(1).max(50),
+});
+
 const VoiceAdvisorSchema = z.object({
   spokenQuery: z.string().trim().min(1).max(1200),
   languageCode: z.string().default("hi"),
@@ -429,6 +434,46 @@ function json(body: unknown, status = 200): Response {
   });
 }
 
+function text(body: string, status = 200): Response {
+  return new Response(body, {
+    status,
+    headers: {
+      "content-type": "text/plain; charset=utf-8",
+      "cache-control": "no-store",
+      "x-content-type-options": "nosniff",
+      "referrer-policy": "no-referrer",
+    },
+  });
+}
+
+async function validWhatsAppSignature(
+  payload: string,
+  signature: string | null,
+  appSecret: string,
+): Promise<boolean> {
+  const match = signature?.match(/^sha256=([a-f0-9]{64})$/i);
+  if (!match || !globalThis.crypto?.subtle) return false;
+  const key = await globalThis.crypto.subtle.importKey(
+    "raw",
+    new TextEncoder().encode(appSecret),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"],
+  );
+  const expected = new Uint8Array(
+    await globalThis.crypto.subtle.sign("HMAC", key, new TextEncoder().encode(payload)),
+  );
+  const received = Uint8Array.from(
+    (match[1]!.match(/.{1,2}/g) ?? []).map((hex) => Number.parseInt(hex, 16)),
+  );
+  if (expected.length !== received.length) return false;
+  let difference = 0;
+  for (let index = 0; index < expected.length; index += 1) {
+    difference |= expected[index]! ^ received[index]!;
+  }
+  return difference === 0;
+}
+
 function sanitizeUntrustedPromptText(input: string, maxLen = 4000): string {
   const safeChars = [...input]
     .filter((ch) => {
@@ -455,17 +500,61 @@ export async function handleApiRequest(request: Request, env: unknown): Promise<
       (await resolveEnv(env, "GROQ_VOICE_API_KEY")) ?? (await resolveEnv(env, "GROQ_API_KEY")),
     );
     const model = (await resolveEnv(env, "GROQ_MODEL")) ?? DEFAULT_GROQ_MODEL;
+    const whatsappWebhookConfigured = Boolean(
+      (await resolveEnv(env, "WHATSAPP_WEBHOOK_VERIFY_TOKEN")) &&
+      (await resolveEnv(env, "WHATSAPP_WEBHOOK_APP_SECRET")),
+    );
     return json({
       ok: true,
       groqConfigured: hasGroq,
       voiceGroqConfigured: hasVoiceGroq,
       model,
+      whatsappWebhookConfigured,
       timestamp: new Date().toISOString(),
     });
   }
 
   const clientIp =
     request.headers.get("cf-connecting-ip") ?? request.headers.get("x-forwarded-for") ?? "local";
+
+  if (url.pathname === "/api/integrations/whatsapp/webhook") {
+    const verifyToken = await resolveEnv(env, "WHATSAPP_WEBHOOK_VERIFY_TOKEN");
+    const appSecret = await resolveEnv(env, "WHATSAPP_WEBHOOK_APP_SECRET");
+    if (!verifyToken || !appSecret) {
+      return json({ error: "WhatsApp webhook is not configured." }, 503);
+    }
+    if (request.method === "GET") {
+      const mode = url.searchParams.get("hub.mode");
+      const token = url.searchParams.get("hub.verify_token");
+      const challenge = url.searchParams.get("hub.challenge");
+      if (mode === "subscribe" && token === verifyToken && challenge && challenge.length <= 256) {
+        return text(challenge);
+      }
+      return json({ error: "Webhook verification failed." }, 403);
+    }
+    if (request.method === "POST") {
+      if (!allowRequest(`whatsapp-webhook:${clientIp}`, 120)) {
+        return json({ error: "Too many webhook requests." }, 429);
+      }
+      const contentLength = Number(request.headers.get("content-length") ?? 0);
+      if (contentLength > 1_000_000) return json({ error: "Webhook payload is too large." }, 413);
+      const raw = await request.text();
+      if (
+        !(await validWhatsAppSignature(raw, request.headers.get("x-hub-signature-256"), appSecret))
+      ) {
+        return json({ error: "Webhook signature verification failed." }, 401);
+      }
+      try {
+        WhatsAppWebhookSchema.parse(JSON.parse(raw));
+        // Intentionally acknowledge only. Creating orders requires a configured business mapping,
+        // consent record, server-side inventory lookup, and idempotent authenticated RPC.
+        return json({ accepted: true, processing: "not_enabled" });
+      } catch {
+        return json({ error: "Invalid WhatsApp webhook payload." }, 400);
+      }
+    }
+    return json({ error: "Method not allowed." }, 405);
+  }
 
   if (url.pathname === "/api/intelligence/weather" && request.method === "GET") {
     if (!allowRequest(`weather:${clientIp}`, 40)) {

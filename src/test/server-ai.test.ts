@@ -1,6 +1,20 @@
 import { describe, expect, it } from "vitest";
 import { handleApiRequest, sanitizePlainStructuredText } from "@/server/ai-handlers";
 
+async function signWebhookBody(body: string, secret: string) {
+  const key = await crypto.subtle.importKey(
+    "raw",
+    new TextEncoder().encode(secret),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"],
+  );
+  const signature = new Uint8Array(
+    await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(body)),
+  );
+  return `sha256=${[...signature].map((value) => value.toString(16).padStart(2, "0")).join("")}`;
+}
+
 describe("GROZI server API handlers", () => {
   it("reports health without leaking secret values", async () => {
     const req = new Request("http://localhost:3000/api/health", { method: "GET" });
@@ -111,5 +125,43 @@ describe("GROZI server API handlers", () => {
     expect(data.usedFallback).toBe(true);
     expect(data.speechText).toContain("Annapurna Kirana");
     expect(data.speechText).not.toContain("**");
+  });
+
+  it("verifies WhatsApp webhook challenges and rejects unsigned callbacks", async () => {
+    const env = {
+      WHATSAPP_WEBHOOK_VERIFY_TOKEN: "verify-token",
+      WHATSAPP_WEBHOOK_APP_SECRET: "app-secret",
+    };
+    const challenge = await handleApiRequest(
+      new Request(
+        "http://localhost/api/integrations/whatsapp/webhook?hub.mode=subscribe&hub.verify_token=verify-token&hub.challenge=abc123",
+      ),
+      env,
+    );
+    expect(challenge?.status).toBe(200);
+    expect(await challenge?.text()).toBe("abc123");
+
+    const body = JSON.stringify({ object: "whatsapp_business_account", entry: [{}] });
+    const rejected = await handleApiRequest(
+      new Request("http://localhost/api/integrations/whatsapp/webhook", {
+        method: "POST",
+        body,
+      }),
+      env,
+    );
+    expect(rejected?.status).toBe(401);
+
+    const accepted = await handleApiRequest(
+      new Request("http://localhost/api/integrations/whatsapp/webhook", {
+        method: "POST",
+        headers: {
+          "x-hub-signature-256": await signWebhookBody(body, env.WHATSAPP_WEBHOOK_APP_SECRET),
+        },
+        body,
+      }),
+      env,
+    );
+    expect(accepted?.status).toBe(200);
+    expect(await accepted?.json()).toMatchObject({ accepted: true, processing: "not_enabled" });
   });
 });

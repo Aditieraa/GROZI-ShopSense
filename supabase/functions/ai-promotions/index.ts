@@ -157,7 +157,7 @@ serve(async (req) => {
       .select("*")
       .single();
 
-    if (saveErr) throw saveErr;
+    if (saveErr || !campaign) throw saveErr ?? new Error("Failed to save campaign.");
 
     await supabase.from("campaign_products").insert(
       groundedProducts.map((p) => ({

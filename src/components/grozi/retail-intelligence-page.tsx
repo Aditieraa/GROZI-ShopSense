@@ -320,6 +320,8 @@ export function RetailIntelligencePage() {
       <PageHead eyebrow="Retail operating system" title="Autonomous Store Manager">
         <div className="flex flex-wrap items-center gap-2">
           <span
+            role="status"
+            aria-live="polite"
             className={`rounded-full px-3 py-1.5 text-xs font-bold ${offlineStatus.online ? "bg-brand-mint text-brand-green" : "bg-orange-50 text-orange-700"}`}
           >
             {offlineStatus.online ? "● Online" : "● Offline-first mode"}
@@ -513,6 +515,7 @@ export function RetailIntelligencePage() {
               <select
                 value={selectedPo.id}
                 onChange={(event) => setSelectedPoId(event.target.value)}
+                aria-label="Purchase order for receiving check"
                 className="mt-3 h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
               >
                 {purchaseOrders.map((order) => (
@@ -543,9 +546,9 @@ export function RetailIntelligencePage() {
               />
               <div className="mt-3 space-y-2">
                 {receivingIssues.length ? (
-                  receivingIssues.map((issue) => (
+                  receivingIssues.map((issue, index) => (
                     <div
-                      key={`${issue.type}-${issue.productId}`}
+                      key={`${issue.type}-${issue.productId}-${index}`}
                       className="rounded-xl border border-orange-200 bg-orange-50/60 p-3 text-xs"
                     >
                       <b className="text-orange-800">

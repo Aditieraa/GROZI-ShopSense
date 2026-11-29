@@ -1,23 +1,21 @@
 # GROZI — Smart Inventory. Smarter Commerce.
 
-GROZI is a full-stack, AI-powered inventory intelligence and hyperlocal promotion platform built for independent neighborhood stores (groceries, bakeries, pharmacies, and specialty shops).
+**Built for PromptWars × TechVanza — ShopSense: AI-Powered Inventory & Hyperlocal Promo Assistant.**
 
-Built on the existing **TanStack Start + React + TypeScript + Vite** frontend, GROZI integrates **Supabase (PostgreSQL, Authentication, Row Level Security, Storage, Edge Functions)**, a statistical & ML demand forecasting engine (`src/lib/ml-engine.ts` + optional Python FastAPI `ml-service/`), and server-side **Groq LLM** integrations (`/api/ai/copilot`, `/api/ai/promotions`, and Supabase Edge Functions).
+GROZI helps independent neighbourhood businesses (kiranas, groceries, bakeries, pharmacies, and boutiques) prevent stock losses, predict demand, and turn excess or near-expiry inventory into timely local promotions using AI.
 
 ---
 
-## Core Capabilities
+## ShopSense Problem-to-Solution Alignment
 
-- **Authentication & Multi-Business Isolation**: Registration, login, logout, forgot/reset password, session persistence, multi-store switching, and strict per-business PostgreSQL RLS across all 22 tables. Also includes a zero-barrier **Demo Mode** for immediate evaluation without login blockers.
-- **Inventory & Batch Management**: Full CRUD, search by name/SKU/barcode, category & 6-state stock classification (`Healthy`, `Low stock`, `Out of stock`, `Overstocked`, `Near expiry`, `Dead stock`), multi-batch expiry tracking, FEFO deductions, product image uploads to Supabase Storage (`grozi-assets`), bulk CSV import with validation, and formula-safe CSV export.
-- **AI / ML Core Intelligence (`src/lib/ml-engine.ts` & `ml-service/`)**:
-  - **Demand Forecasting (7 / 14 / 30 days)**: Automatically selects statistical moving-average baselines for sparse data (<7 days), Holt double exponential smoothing + day-of-week seasonality (7–20 days), and Ridge/Tree ensemble models (>=21 days) with holdout MAE/MAPE and stockout date prediction.
-  - **Batch-Level Expiry Detection**: Flags expired, critical (<=3d), high (<=7d), and watch (<=15d) batches with purchase value at risk. Strictly blocks expired items from sale or promotion.
-  - **Smart Discount Optimization & What-If Simulator**: Projects discounted price, expected revenue, gross profit, and margin impact (labeled as estimates).
-  - **Dead Stock Detection**: Surfaces slow-moving SKUs, unsold days, and tied-up capital.
-- **AI Hyperlocal Marketing Studio**: Server-side Groq LLM copywriting grounded strictly in real in-stock, non-expired product prices across English and Indian regional languages (Hindi, Marathi, Tamil, Telugu, Bengali, Gujarati), downloadable SVG posters, and manual WhatsApp `wa.me` click-to-chat links.
-- **Database-Grounded AI Business Copilot**: Intent classification + controlled store metric grounding + persistent `ai_chat_history`.
-- **Sales, Suppliers, POs, Notifications & Reports**: Transactional POS sales recording (`record_sale_transaction`), COGS & gross profit analytics, supplier & purchase order receiving (`receive_purchase_order`), deduplicated alerts, and 7 CSV/printable reports.
+| Neighbourhood Shop Challenge                          | GROZI Production Implementation                                                                                                                                                                                                                                                                                                                         |
+| :---------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Manual inventory tracking on paper/spreadsheets**   | Real-time CRUD catalog, multi-batch FEFO tracking, CSV import/export (`src/lib/grozi-data.ts`), live universal webcam & image barcode/QR scanning (`@zxing/library` + `BarcodeDetector` in `src/components/grozi/grozi-vision-page.tsx`), and auditable stock movement ledger.                                                                          |
+| **Dead stock & slow-moving inventory**                | Automated dead-stock detection by configurable days threshold (`detectDeadStock`), capital tied-up scoring, markdown ladders, and clearance bundles (`src/lib/ml-engine.ts`, `src/lib/retail-intelligence.ts`).                                                                                                                                         |
+| **Missed product expiry dates**                       | Batch-level expiry triage (`expired`, `critical_3d`, `high_7d`, `watch_15d`), strict server/UI blocks preventing promotion or sale of expired batches, and an interactive expiry rescue margin simulator.                                                                                                                                               |
+| **Unexpected stockouts of fast-moving items**         | Statistical & ML demand forecasting (moving average baseline, Holt double exponential smoothing with day-of-week seasonality, Ridge ensemble), holdout MAE/MAPE metrics, supplier lead-time reorder alerts, and receivable Purchase Orders.                                                                                                             |
+| **Limited time/tools for WhatsApp & in-store promos** | Server-side Groq LLM copywriting (`qwen/qwen3.8-27b`) strictly grounded in in-stock, non-expired catalog pricing across English and Indian regional languages, 1-click free WhatsApp Click-to-Chat (`https://wa.me/...`), downloadable PNG posters (`1080×1920`, `1080×1080`, `1200×1600`), and printable in-store QR displays (`src/lib/whatsapp.ts`). |
+| **Regional merchant accessibility & reporting**       | Dedicated voice-only regional business advisor (`whisper-large-v3-turbo` STT + `qwen/qwen3.8-27b` + TTS with optional accessibility captions), Indian festival/weather demand signals (Open-Meteo), offline operation sync queue, and CSV + formatted PDF reports (`jspdf` / `jspdf-autotable`).                                                        |
 
 ---
 
@@ -26,49 +24,55 @@ Built on the existing **TanStack Start + React + TypeScript + Vite** frontend, G
 ```text
 src/
 ├── routes/                  # TanStack Start routes (/, /login, /signup, /reset-password, /workspace/*)
-├── components/grozi/        # Preserved Lovable UI shell & integrated workspace modules
-├── server/ai-handlers.ts    # Server-side Groq LLM API handlers (/api/ai/copilot, /api/ai/promotions)
+├── components/grozi/        # Modular merchant workspace views (overview, inventory, forecast, expiry, promos, vision, voice advisor, autonomous manager, suppliers, reports, settings, assistant)
+├── server/ai-handlers.ts    # Server-side Groq AI handlers, Weather feed, Voice STT/TTS, & WhatsApp HMAC webhook verification
+├── server.ts                # TanStack Start SSR entry + security headers (CSP, X-Frame-Options, nosniff, Permissions-Policy)
 ├── lib/
 │   ├── supabase.ts          # Browser Supabase client
-│   ├── grozi-data.ts        # Domain models, validation, CSV import/export, demo seed
-│   ├── ml-engine.ts         # Statistical & ML forecasting, expiry, discount, dead-stock engine
-│   ├── grozi-api.ts         # Production Supabase + Edge/Server API service layer
-│   └── grozi-state.tsx      # Unified Auth + Multi-Business + Workspace context
+│   ├── grozi-data.ts        # Domain models, validation, Indian retail seed dataset, CSV import/formula-safe export
+│   ├── ml-engine.ts         # Demand forecasting, expiry triage, discount simulator, anomaly & affinity engine
+│   ├── retail-intelligence.ts # Profit leaks, markdown ladders, receiving variance & autonomous daily briefings
+│   ├── offline-queue.ts     # Idempotent offline mutation queue for intermittent connectivity
+│   ├── whatsapp.ts          # Free WhatsApp Click-to-Chat links, QR generator & high-res PNG poster renderer
+│   ├── pdf-reports.ts       # Formatted PDF exports with summary metrics & autotable grids
+│   ├── grozi-api.ts         # Supabase PostgreSQL + Storage + RPC data access layer
+│   └── grozi-state.tsx      # Unified Auth + Multi-Business + Workspace state
 supabase/
-├── config.toml              # Supabase CLI configuration
-├── migrations/
-│   ├── 202611290001_schema.sql           # 22 normalized tables, indexes, triggers, storage bucket
-│   ├── 202611290002_rls_and_views.sql    # Strict business-scoped RLS + security_invoker views
-│   └── 202611290003_rpc_transactions.sql # Atomic onboarding, POS sales, stock adjustments, PO receiving
-├── seed.sql                 # Clearly marked demo grocery store seed RPC (is_demo = TRUE)
+├── migrations/              # 22 normalized tables, strict per-business RLS, security_invoker views, & atomic RPCs
+├── seed.sql                 # Clearly isolated Indian grocery demo dataset RPC
 └── functions/               # Deno Edge Functions (ai-copilot, ai-promotions, ml-intelligence, scheduled-alerts)
 ml-service/                  # Optional Python FastAPI + scikit-learn ML microservice
 ```
 
 ---
 
-## Local Setup
+## Security, Performance & Accessibility Highlights
 
-1. **Install dependencies**
+- **Security**: Server-side secrets kept strictly out of browser bundles; RLS enforced across all 22 PostgreSQL tables; input validation with Zod; HMAC-SHA256 webhook signature checks; rate limiting across AI/voice/weather routes; MIME/size upload bounds (`≤ 5 MB` images, `≤ 1 MB` CSV, `≤ 6 MB` audio); formula-injection neutralization on CSV exports; zero `dangerouslySetInnerHTML` in QR/UI cards; strict CSP & `X-Content-Type-Options: nosniff`.
+- **Efficiency**: Route-based code splitting; dynamic import for heavy `@zxing/library` vision bundle; `useDeferredValue` debounced inventory search + 12-item pagination; deterministic offline fallback on AI/weather failures.
+- **Accessibility**: WCAG AA contrast-checked lavender-white-green tokens (`src/styles.css`), skip-to-content links, semantic `scope="col"` headers, icon + text status pills (never color alone), keyboard `:focus-visible` outlines, reduced-motion support, and optional `aria-live="polite"` captions for voice outputs.
+
+---
+
+## Local Setup & Verification
+
+1. **Install & configure environment**
+
    ```sh
    npm install
-   ```
-2. **Configure environment variables**
-   Copy `.env.example` to `.env.local` and fill in your values (never commit `.env.local`):
-   ```sh
    cp .env.example .env.local
    ```
-3. **Run development server**
+
+   _(Zero login barrier in Demo Mode: `/workspace/overview` runs natively with realistic store data even before connecting live Supabase credentials.)_
+
+2. **Verify quality gates**
    ```sh
-   npm run dev
+   npm run format
+   npx tsc --noEmit
+   npx tsc --noEmit -p supabase/functions/tsconfig.json
+   npm run lint
+   npm test
+   npm run build
    ```
 
-## Validation & Testing
-
-```sh
-npm test
-npm run lint
-npm run build
-```
-
-For full database migration, Edge Function deployment, and production hosting instructions, see [DEPLOYMENT.md](./DEPLOYMENT.md).
+For Supabase PostgreSQL migrations, Edge Function deployment, and live hosting steps, see [DEPLOYMENT.md](./DEPLOYMENT.md).

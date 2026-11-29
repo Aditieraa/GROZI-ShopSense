@@ -13,6 +13,13 @@ Server-only secrets (**never** prefix with `VITE_` or commit to git):
 - `GROQ_MODEL` — Defaults to `qwen/qwen3.8-27b`
 - `SUPABASE_SERVICE_ROLE_KEY` — Required only by `scheduled-alerts` Edge Function / admin tasks
 - `ML_SERVICE_URL` — Optional URL of Python FastAPI `ml-service`
+- `WHATSAPP_WEBHOOK_VERIFY_TOKEN` — Required only when registering the optional Meta webhook
+- `WHATSAPP_WEBHOOK_APP_SECRET` — Required only when registering the optional Meta webhook; verifies `X-Hub-Signature-256` server-side
+
+The optional WhatsApp endpoint is `GET/POST /api/integrations/whatsapp/webhook`. Both secrets are
+required before Meta verification can succeed. Signed callbacks are acknowledged but do **not**
+create orders until a consent-aware business mapping, idempotency ledger, and authenticated
+inventory RPC are configured. Until then, use GROZI's authorised manual/export order workflow.
 
 ---
 

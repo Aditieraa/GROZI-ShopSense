@@ -1,6 +1,6 @@
 # GROZI Retail Intelligence — Lovable/Supabase handoff
 
-The frontend and deterministic business logic are implemented in `src/lib/retail-intelligence.ts` and the `/workspace/retail-intelligence` route. This repository is configured by `AGENTS.md` not to edit `supabase/migrations/` or `drizzle/`. Apply the following data contract through Lovable before enabling these features for authenticated production stores.
+The frontend and deterministic business logic are implemented in `src/lib/retail-intelligence.ts` and the `/workspace/retail-intelligence` route. Existing GROZI migrations already apply business-scoped RLS and transactional RPCs for the core 22 tables. This repository is configured by `AGENTS.md` not to edit `supabase/migrations/` or `drizzle/`. Apply this contract through Lovable **only if the optional new records below are persisted**; the currently shipped advisory recommendation, pulse demo, local ShelfGuard observation, and offline queue do not write new Supabase tables.
 
 ## Security boundary
 

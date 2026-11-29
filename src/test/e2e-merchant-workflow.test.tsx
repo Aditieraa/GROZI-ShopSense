@@ -10,6 +10,7 @@ import { ExpiryPage } from "@/components/grozi/intelligence-pages";
 import { PromotionsPage } from "@/components/grozi/commerce-pages";
 import { GroziVisionPage } from "@/components/grozi/grozi-vision-page";
 import { VoiceAdvisorPage } from "@/components/grozi/voice-advisor-page";
+import { RetailIntelligencePage } from "@/components/grozi/retail-intelligence-page";
 
 beforeAll(() => {
   if (!globalThis.ResizeObserver) {
@@ -206,6 +207,18 @@ describe("End-to-End Merchant Journey (ShopSense Core Workflows)", () => {
         beforeMovements,
       );
     });
+  });
+
+  it("renders Autonomous Store Manager with labelled controls and accessible action states", async () => {
+    renderWithProviders(<RetailIntelligencePage />);
+    expect(await screen.findByRole("heading", { name: /Autonomous Store Manager/i })).toBeTruthy();
+    expect(screen.getByRole("status")).toHaveTextContent(/Online|Offline-first mode/);
+    expect(screen.getByLabelText(/Authorised WhatsApp chat export/i)).toBeTruthy();
+    expect(screen.getByRole("checkbox", { name: /authorised to process/i })).toBeTruthy();
+    expect(screen.getByLabelText(/Purchase order for receiving check/i)).toBeTruthy();
+    expect(screen.getByLabelText(/Delivery receipt lines/i)).toBeTruthy();
+    expect(screen.getByLabelText(/Supplier invoice lines/i)).toBeTruthy();
+    expect(screen.getAllByRole("button", { name: /^Accept$/i }).length).toBeGreaterThan(0);
   });
 
   it("renders landing route with ShopSense problem statement alignment and valid router provider", async () => {

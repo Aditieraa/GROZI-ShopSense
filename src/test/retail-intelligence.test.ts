@@ -3,6 +3,7 @@ import {
   aggregateDemandPulse,
   buildMarkdownLadder,
   compareReceiving,
+  estimateShelfGaps,
   extractWhatsAppOrderDraft,
 } from "@/lib/retail-intelligence";
 import {
@@ -125,6 +126,29 @@ describe("next-generation retail intelligence", () => {
     );
     expect(issues.some((issue) => issue.type === "quantity")).toBe(true);
     expect(issues.some((issue) => issue.type === "price" && issue.financialImpact > 0)).toBe(true);
+  });
+
+  it("blocks receiving approval when an invoice line is absent", () => {
+    const po = initialPurchaseOrders[0]!;
+    const line = po.items[0]!;
+    const issues = compareReceiving(
+      po,
+      [{ productId: line.productId, quantity: line.quantityOrdered, unitCost: line.unitCost }],
+      [],
+    );
+    expect(issues.some((issue) => issue.type === "missing" && /invoice/i.test(issue.detail))).toBe(
+      true,
+    );
+  });
+
+  it("marks only substantial low-detail shelf bands as visual observations", () => {
+    const width = 90;
+    const height = 120;
+    const pixels = new Uint8ClampedArray(width * height * 4);
+    pixels.fill(255);
+    const gaps = estimateShelfGaps(pixels, width, height);
+    expect(gaps.length).toBeGreaterThan(0);
+    expect(gaps.every((gap) => gap.emptyFraction >= 0.28 && gap.confidence <= 72)).toBe(true);
   });
 
   it("never proposes a markdown below the configured margin floor", () => {

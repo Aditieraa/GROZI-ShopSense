@@ -243,6 +243,16 @@ export function compareReceiving(
       });
       continue;
     }
+    if (!invoiced) {
+      discrepancies.push({
+        productId: expectedLine.productId,
+        productName: productName(expectedLine.productId),
+        type: "missing",
+        detail: "No matching supplier invoice line was supplied for this ordered product.",
+        financialImpact: 0,
+        priority: "high",
+      });
+    }
     if (delivered.quantity !== expectedLine.quantityOrdered) {
       discrepancies.push({
         productId: expectedLine.productId,
@@ -280,6 +290,18 @@ export function compareReceiving(
         financialImpact: +(line.quantity * line.unitCost).toFixed(2),
         priority: "high",
       });
+  }
+  for (const line of invoice) {
+    if (!expected.has(line.productId)) {
+      discrepancies.push({
+        productId: line.productId,
+        productName: productName(line.productId),
+        type: "unexpected",
+        detail: "Supplier invoice contains an item that is not in the selected purchase order.",
+        financialImpact: +(line.quantity * line.unitCost).toFixed(2),
+        priority: "high",
+      });
+    }
   }
   return discrepancies;
 }

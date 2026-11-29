@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
 import { handleApiRequest } from "@/server/ai-handlers";
+import appServer from "@/server";
 import { groziApi } from "@/lib/grozi-api";
 import { validateProductDraft, type Product, type ProductDraft } from "@/lib/grozi-data";
 import { forecastProductDemand, detectDeadStock, analyzeBatchExpiry } from "@/lib/ml-engine";
@@ -10,6 +11,14 @@ describe("Security, Negative & Integration Guards", () => {
     const res = await handleApiRequest(new Request("http://localhost:3000/api/health"), {});
     expect(res?.headers.get("x-content-type-options")).toBe("nosniff");
     expect(res?.headers.get("cache-control")).toBe("no-store");
+  });
+
+  it("adds browser isolation and content-security headers to application responses", async () => {
+    const res = await appServer.fetch(new Request("http://localhost/api/health"), {}, {});
+    expect(res.headers.get("content-security-policy")).toContain("frame-ancestors 'none'");
+    expect(res.headers.get("x-frame-options")).toBe("DENY");
+    expect(res.headers.get("permissions-policy")).toContain("camera=(self)");
+    expect(res.headers.get("referrer-policy")).toBe("strict-origin-when-cross-origin");
   });
 
   it("returns 404 JSON for unknown /api routes", async () => {
