@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { ArrowDownToLine, FileText, Printer } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -7,6 +7,8 @@ import { buildCsvString, getStockStatus } from "@/lib/grozi-data";
 import { useWorkspace } from "@/lib/grozi-state";
 import { downloadFormattedReportPdf } from "@/lib/pdf-reports";
 import { Card, PageHead, downloadTextFile } from "@/components/grozi/shared-ui";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 
 /** Renders live CSV, formatted PDF, and printable store reports grounded in active business records. */
 export function ReportsPage() {
@@ -26,6 +28,52 @@ export function ReportsPage() {
     headers: string[];
     rows: Array<Array<unknown>>;
   } | null>(null);
+  type Expense = {
+    id: string;
+    category: string;
+    amount: number;
+    note: string;
+    date: string;
+  };
+  const [expenses, setExpenses] = useState<Expense[]>([]);
+  const [expenseCategory, setExpenseCategory] = useState("Rent");
+  const [expenseAmount, setExpenseAmount] = useState("");
+  const [expenseNote, setExpenseNote] = useState("");
+
+  useEffect(() => {
+    try {
+      const stored = localStorage.getItem(`grozi-expenses:${activeBusiness.id}`);
+      setExpenses(stored ? (JSON.parse(stored) as Expense[]) : []);
+    } catch {
+      setExpenses([]);
+    }
+  }, [activeBusiness.id]);
+
+  const turnoverSummary = useMemo(() => {
+    const now = new Date();
+    const monthKey = now.toISOString().slice(0, 7);
+    const yearKey = now.toISOString().slice(0, 4);
+    const monthlyRevenue = sales
+      .filter((sale) => sale.soldAt.slice(0, 7) === monthKey)
+      .reduce((sum, sale) => sum + sale.totalAmount, 0);
+    const yearlyRevenue = sales
+      .filter((sale) => sale.soldAt.slice(0, 4) === yearKey)
+      .reduce((sum, sale) => sum + sale.totalAmount, 0);
+    const monthlyExpenses = expenses
+      .filter((expense) => expense.date.slice(0, 7) === monthKey)
+      .reduce((sum, expense) => sum + expense.amount, 0);
+    const yearlyExpenses = expenses
+      .filter((expense) => expense.date.slice(0, 4) === yearKey)
+      .reduce((sum, expense) => sum + expense.amount, 0);
+    return {
+      monthlyRevenue,
+      yearlyRevenue,
+      monthlyNet: monthlyRevenue - monthlyExpenses,
+      yearlyNet: yearlyRevenue - yearlyExpenses,
+      monthlyExpenses,
+      yearlyExpenses,
+    };
+  }, [expenses, sales]);
 
   const buildReportData = (key: string): { headers: string[]; rows: Array<Array<unknown>> } => {
     switch (key) {
@@ -164,6 +212,34 @@ export function ReportsPage() {
             ]),
           ],
         };
+      case "Monthly & yearly turnover":
+        return {
+          headers: ["Period", "Revenue", "Expenses", "Net"],
+          rows: [
+            [
+              "Current month",
+              turnoverSummary.monthlyRevenue,
+              turnoverSummary.monthlyExpenses,
+              turnoverSummary.monthlyNet,
+            ],
+            [
+              "Current year",
+              turnoverSummary.yearlyRevenue,
+              turnoverSummary.yearlyExpenses,
+              turnoverSummary.yearlyNet,
+            ],
+          ],
+        };
+      case "Expense register":
+        return {
+          headers: ["Date", "Category", "Amount", "Note"],
+          rows: expenses.map((expense) => [
+            expense.date,
+            expense.category,
+            expense.amount,
+            expense.note,
+          ]),
+        };
       default:
         return {
           headers: ["Campaign", "Channel", "Language", "Discount %", "Status", "Est. Rescue Value"],
@@ -221,6 +297,11 @@ export function ReportsPage() {
     ["AI forecast report", "Predicted demand, stockout dates, and reorder quantities"],
     ["Waste reduction", "Expiry exposure and dead-stock capital tied up"],
     ["Marketing campaign report", "Saved promotions, channels, languages, and rescue projections"],
+    [
+      "Monthly & yearly turnover",
+      "Current-month and current-year revenue, expenses, and net turnover",
+    ],
+    ["Expense register", "Rent, utilities, salary and other recorded operating expenses"],
   ];
 
   return (
@@ -230,6 +311,97 @@ export function ReportsPage() {
           Live exports from {activeBusiness.name} ({settings.currencyCode})
         </span>
       </PageHead>
+      <div className="mb-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <Card>
+          <p className="text-xs text-muted-foreground">This month revenue</p>
+          <p className="mt-2 text-xl font-extrabold">
+            ₹{turnoverSummary.monthlyRevenue.toFixed(2)}
+          </p>
+        </Card>
+        <Card>
+          <p className="text-xs text-muted-foreground">This month expenses</p>
+          <p className="mt-2 text-xl font-extrabold">
+            ₹{turnoverSummary.monthlyExpenses.toFixed(2)}
+          </p>
+        </Card>
+        <Card>
+          <p className="text-xs text-muted-foreground">This month net</p>
+          <p className="mt-2 text-xl font-extrabold">₹{turnoverSummary.monthlyNet.toFixed(2)}</p>
+        </Card>
+        <Card>
+          <p className="text-xs text-muted-foreground">This year net</p>
+          <p className="mt-2 text-xl font-extrabold">₹{turnoverSummary.yearlyNet.toFixed(2)}</p>
+        </Card>
+      </div>
+      <Card className="mb-5">
+        <h2 className="font-bold text-brand-ink">Expense register</h2>
+        <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <div>
+            <Label htmlFor="expense-category">Category</Label>
+            <select
+              id="expense-category"
+              value={expenseCategory}
+              onChange={(event) => setExpenseCategory(event.target.value)}
+              className="mt-1 h-9 w-full rounded-md border border-input bg-background px-3 text-sm"
+            >
+              {["Rent", "Utilities", "Salary", "Purchase", "Transport", "Marketing", "Other"].map(
+                (category) => (
+                  <option key={category}>{category}</option>
+                ),
+              )}
+            </select>
+          </div>
+          <div>
+            <Label htmlFor="expense-amount">Amount (₹)</Label>
+            <Input
+              id="expense-amount"
+              type="number"
+              min="0"
+              step="0.01"
+              value={expenseAmount}
+              onChange={(event) => setExpenseAmount(event.target.value)}
+              className="mt-1"
+            />
+          </div>
+          <div className="lg:col-span-2">
+            <Label htmlFor="expense-note">Note</Label>
+            <Input
+              id="expense-note"
+              value={expenseNote}
+              onChange={(event) => setExpenseNote(event.target.value)}
+              placeholder="What was this expense for?"
+              className="mt-1"
+            />
+          </div>
+        </div>
+        <Button
+          className="mt-4"
+          onClick={() => {
+            const amount = Number(expenseAmount);
+            if (!Number.isFinite(amount) || amount <= 0) {
+              toast.error("Enter a valid expense amount.");
+              return;
+            }
+            const next = [
+              {
+                id: crypto.randomUUID(),
+                category: expenseCategory,
+                amount,
+                note: expenseNote.trim(),
+                date: new Date().toISOString().slice(0, 10),
+              },
+              ...expenses,
+            ];
+            setExpenses(next);
+            localStorage.setItem(`grozi-expenses:${activeBusiness.id}`, JSON.stringify(next));
+            setExpenseAmount("");
+            setExpenseNote("");
+            toast.success("Expense recorded");
+          }}
+        >
+          Add expense
+        </Button>
+      </Card>
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         {reportCards.map(([title, description]) => (
           <Card key={title}>

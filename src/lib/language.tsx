@@ -3,6 +3,7 @@ import { createContext, useContext, useEffect, useMemo, useState, type ReactNode
 export const supportedLanguages = [
   { code: "en", label: "English", nativeLabel: "English", locale: "en-IN" },
   { code: "hi", label: "Hindi", nativeLabel: "हिन्दी", locale: "hi-IN" },
+  { code: "hinglish", label: "Hinglish", nativeLabel: "Hinglish", locale: "hi-IN" },
   { code: "mr", label: "Marathi", nativeLabel: "मराठी", locale: "mr-IN" },
   { code: "gu", label: "Gujarati", nativeLabel: "ગુજરાતી", locale: "gu-IN" },
   { code: "ta", label: "Tamil", nativeLabel: "தமிழ்", locale: "ta-IN" },

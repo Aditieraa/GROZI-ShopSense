@@ -275,6 +275,19 @@ export const groziApi = {
     return data;
   },
 
+  async signInWithGoogle() {
+    const sb = getSupabaseClient();
+    if (!sb) throw new Error("Supabase is not configured. Check environment variables.");
+    const redirectTo =
+      typeof window === "undefined" ? undefined : `${window.location.origin}/workspace/overview`;
+    const { error } = await sb.auth.signInWithOAuth(
+      typeof redirectTo === "string"
+        ? { provider: "google", options: { redirectTo } }
+        : { provider: "google" },
+    );
+    if (error) throw new Error(error.message);
+  },
+
   async signUpWithBusiness(payload: SignUpPayload) {
     const sb = getSupabaseClient();
     if (!sb) throw new Error("Supabase is not configured. Check environment variables.");

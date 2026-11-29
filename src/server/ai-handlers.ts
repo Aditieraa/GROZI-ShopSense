@@ -2,6 +2,10 @@ import { z } from "zod";
 
 const DEFAULT_GROQ_MODEL = "qwen/qwen3.8-27b";
 const GROQ_MODEL_CASCADE = ["qwen/qwen3.8-27b", "openai/gpt-oss-120b", "openai/gpt-oss-20b"];
+const MEDICAL_QUERY_PATTERN =
+  /\b(diagnos|dosage|dose|prescription|symptom|treat(?:ment)?|tablet|capsule|medicine|drug|fever|pain|antibiotic|inject)\b/i;
+const MEDICAL_PRODUCT_PATTERN =
+  /\b(prescription|tablet|capsule|antibiotic|insulin|injectable|syringe|syrup|medicine|drug)\b/i;
 
 const CopilotRequestSchema = z.object({
   query: z.string().trim().min(1).max(1000),
@@ -616,6 +620,15 @@ export async function handleApiRequest(request: Request, env: unknown): Promise<
     try {
       const raw = await request.json();
       const parsed = CopilotRequestSchema.parse(raw);
+      if (MEDICAL_QUERY_PATTERN.test(parsed.query)) {
+        return json({
+          answer:
+            "I can help with pharmacy inventory, stock, expiry, reordering and sales totals. I cannot diagnose symptoms, suggest doses or provide medical/prescription advice.",
+          intent: "medical_safety",
+          model: "policy-guard",
+          usedFallback: true,
+        });
+      }
       const intent = detectIntent(parsed.query);
       const apiKey = await resolveEnv(env, "GROQ_API_KEY");
       const preferredModel = (await resolveEnv(env, "GROQ_MODEL")) ?? DEFAULT_GROQ_MODEL;
@@ -671,6 +684,18 @@ export async function handleApiRequest(request: Request, env: unknown): Promise<
     try {
       const raw = await request.json();
       const parsed = PromotionRequestSchema.parse(raw);
+
+      const regulatedProduct = parsed.products.find((product) =>
+        MEDICAL_PRODUCT_PATTERN.test(product.name),
+      );
+      if (regulatedProduct) {
+        return json(
+          {
+            error: `Promotions are blocked for prescription or regulated medicine "${regulatedProduct.name}". GROZI does not advertise medicines.`,
+          },
+          400,
+        );
+      }
 
       if (
         parsed.products.some(

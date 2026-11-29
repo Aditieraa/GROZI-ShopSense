@@ -1,5 +1,5 @@
-import { useState, type FormEvent } from "react";
-import { CheckCircle2, Plus, Printer, Truck } from "lucide-react";
+import { useEffect, useState, type FormEvent } from "react";
+import { CheckCircle2, MessageCircle, Plus, Printer, RotateCcw, Truck } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -12,6 +12,7 @@ import { Card, Empty, Field, PageHead } from "@/components/grozi/shared-ui";
 /** Manages store suppliers and printable/receivable purchase orders. */
 export function SuppliersPage() {
   const {
+    activeBusiness,
     suppliers,
     products,
     purchaseOrders,
@@ -35,6 +36,18 @@ export function SuppliersPage() {
   const [expectedDate, setExpectedDate] = useState("");
   const [receivingId, setReceivingId] = useState<string | null>(null);
   const [printPo, setPrintPo] = useState<PurchaseOrder | null>(null);
+  const [supplierReturns, setSupplierReturns] = useState<
+    Array<{ id: string; supplierName: string; quantity: number; reason: string; createdAt: string }>
+  >([]);
+
+  useEffect(() => {
+    try {
+      const stored = localStorage.getItem(`grozi-supplier-returns:${activeBusiness.id}`);
+      setSupplierReturns(stored ? JSON.parse(stored) : []);
+    } catch {
+      setSupplierReturns([]);
+    }
+  }, [activeBusiness.id]);
 
   const openPoDialog = (supplierId: string) => {
     const supplier = suppliers.find((s) => s.id === supplierId);
@@ -93,6 +106,59 @@ export function SuppliersPage() {
     }
   };
 
+  const sendReorderToSupplier = (supplier: (typeof suppliers)[number]) => {
+    const mapped = products.filter((product) => product.supplierId === supplier.id);
+    const candidates = mapped.length ? mapped : products.slice(0, 4);
+    const lines = candidates
+      .filter((product) => product.stock <= product.minStock)
+      .map((product) => {
+        const forecast = forecasts.find((item) => item.productId === product.id);
+        const qty = forecast?.recommendedReorderQty ?? Math.max(product.minStock * 2, 6);
+        return `• ${product.name}: ${qty} ${product.unit}`;
+      });
+    if (lines.length === 0) {
+      lines.push(
+        ...candidates.slice(0, 4).map((product) => `• ${product.name}: 6 ${product.unit}`),
+      );
+    }
+    const text = `Hello ${supplier.contact || supplier.name},\\nPlease confirm this reorder:\\n${lines.join("\\n")}\\n\\nThank you.`;
+    const phone = supplier.phone.replace(/[^0-9]/g, "");
+    window.open(
+      `https://wa.me/${phone}?text=${encodeURIComponent(text)}`,
+      "_blank",
+      "noopener,noreferrer",
+    );
+  };
+
+  const logSupplierReturn = (supplier: (typeof suppliers)[number]) => {
+    const reason = window.prompt(
+      `Return reason for ${supplier.name}:`,
+      "Expired / damaged / wrong item",
+    );
+    if (!reason?.trim()) return;
+    const qtyText = window.prompt("Quantity to return:", "1");
+    const quantity = Number(qtyText);
+    if (!Number.isInteger(quantity) || quantity < 1) {
+      toast.error("Enter a valid return quantity.");
+      return;
+    }
+    setSupplierReturns((current) => {
+      const next = [
+        {
+          id: crypto.randomUUID(),
+          supplierName: supplier.name,
+          quantity,
+          reason: reason.trim(),
+          createdAt: new Date().toISOString(),
+        },
+        ...current,
+      ];
+      localStorage.setItem(`grozi-supplier-returns:${activeBusiness.id}`, JSON.stringify(next));
+      return next;
+    });
+    toast.success(`Supplier return recorded for ${supplier.name}`);
+  };
+
   return (
     <div>
       <PageHead title="Suppliers & orders">
@@ -132,6 +198,14 @@ export function SuppliersPage() {
               >
                 Create purchase order
               </Button>
+              <div className="mt-2 flex flex-wrap gap-2">
+                <Button size="sm" variant="outline" onClick={() => sendReorderToSupplier(supplier)}>
+                  <MessageCircle size={14} /> Send reorder on WhatsApp
+                </Button>
+                <Button size="sm" variant="ghost" onClick={() => logSupplierReturn(supplier)}>
+                  <RotateCcw size={14} /> Log supplier return
+                </Button>
+              </div>
             </Card>
           );
         })}
@@ -201,6 +275,26 @@ export function SuppliersPage() {
           )}
         </div>
       </Card>
+
+      {supplierReturns.length > 0 && (
+        <Card className="mt-5">
+          <h2 className="font-bold text-brand-ink">Supplier returns</h2>
+          <div className="mt-3 space-y-2">
+            {supplierReturns.map((record) => (
+              <div
+                key={record.id}
+                className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border/70 p-3 text-xs"
+              >
+                <b>{record.supplierName}</b>
+                <span className="text-muted-foreground">
+                  Qty {record.quantity} · {record.reason} ·{" "}
+                  {new Date(record.createdAt).toLocaleDateString("en-IN")}
+                </span>
+              </div>
+            ))}
+          </div>
+        </Card>
+      )}
 
       <Dialog open={supplierOpen} onOpenChange={setSupplierOpen}>
         <DialogContent>

@@ -94,6 +94,8 @@ export function OverviewPage() {
     ready,
   } = useWorkspace();
   const [saleOpen, setSaleOpen] = useState(false);
+  const [quickListOpen, setQuickListOpen] = useState(false);
+  const [quickSelections, setQuickSelections] = useState<Record<string, number>>({});
 
   const inventoryValue = products.reduce((sum, item) => sum + item.cost * item.stock, 0);
   const nearExpiry = expiryRisks.filter((item) => item.canSellOrPromote && item.daysRemaining <= 7);
@@ -401,6 +403,7 @@ const emptyDraft: ProductDraft = {
 
 export function InventoryPage() {
   const {
+    activeBusiness,
     products,
     batches,
     suppliers,
@@ -423,6 +426,8 @@ export function InventoryPage() {
   const [open, setOpen] = useState(false);
   const [batchProduct, setBatchProduct] = useState<Product | null>(null);
   const [saleOpen, setSaleOpen] = useState(false);
+  const [quickListOpen, setQuickListOpen] = useState(false);
+  const [quickSelections, setQuickSelections] = useState<Record<string, number>>({});
   const [saving, setSaving] = useState(false);
   const importRef = useRef<HTMLInputElement>(null);
 
@@ -557,6 +562,9 @@ export function InventoryPage() {
             }}
           >
             <Plus size={16} /> Add product
+          </Button>
+          <Button variant="secondary" className="rounded-xl" onClick={() => setQuickListOpen(true)}>
+            <Plus size={16} /> Quick stock list
           </Button>
         </div>
       </PageHead>
@@ -808,6 +816,97 @@ export function InventoryPage() {
         onClose={() => setBatchProduct(null)}
         onAddBatch={addBatch}
       />
+
+      <Dialog open={quickListOpen} onOpenChange={setQuickListOpen}>
+        <DialogContent className="max-w-lg">
+          <DialogHeader>
+            <DialogTitle>Build stock list by tapping items</DialogTitle>
+          </DialogHeader>
+          <p className="text-sm text-muted-foreground">
+            Choose preset items for {activeBusiness.category.toLowerCase()} stores, set quantities,
+            then add them to inventory in one step.
+          </p>
+          <div className="mt-4 grid max-h-72 gap-2 overflow-y-auto">
+            {(activeBusiness.category.toLowerCase().includes("bakery")
+              ? ["Bread", "Croissant", "Cake", "Muffin", "Cookies", "Brownie"]
+              : activeBusiness.category.toLowerCase().includes("pharmacy")
+                ? ["Paracetamol", "ORS", "Antiseptic", "Thermometer", "Vitamin C", "Mask"]
+                : activeBusiness.category.toLowerCase().includes("boutique")
+                  ? ["Kurta", "Dupatta", "Saree", "Jhumkas", "Potli bag", "Scarf"]
+                  : ["Milk", "Bread", "Rice", "Vegetables", "Cooking Oil", "Tea"]
+            ).map((name) => (
+              <div
+                key={name}
+                className="flex items-center justify-between rounded-xl border border-border/70 px-3 py-2"
+              >
+                <span className="text-sm font-semibold">{name}</span>
+                <div className="flex items-center gap-2">
+                  <Button
+                    type="button"
+                    size="icon"
+                    variant="ghost"
+                    aria-label={`Remove ${name}`}
+                    onClick={() =>
+                      setQuickSelections((current) => ({
+                        ...current,
+                        [name]: Math.max(0, (current[name] ?? 0) - 1),
+                      }))
+                    }
+                  >
+                    −
+                  </Button>
+                  <span className="w-6 text-center text-sm">{quickSelections[name] ?? 0}</span>
+                  <Button
+                    type="button"
+                    size="icon"
+                    variant="ghost"
+                    aria-label={`Add ${name}`}
+                    onClick={() =>
+                      setQuickSelections((current) => ({
+                        ...current,
+                        [name]: (current[name] ?? 0) + 1,
+                      }))
+                    }
+                  >
+                    +
+                  </Button>
+                </div>
+              </div>
+            ))}
+          </div>
+          <Button
+            className="mt-2 w-full"
+            disabled={!Object.values(quickSelections).some((quantity) => quantity > 0)}
+            onClick={() => {
+              const drafts = Object.entries(quickSelections)
+                .filter(([, quantity]) => quantity > 0)
+                .map(([name, quantity]) => ({
+                  name,
+                  sku: `QUICK-${name
+                    .toUpperCase()
+                    .replace(/[^A-Z0-9]+/g, "-")
+                    .slice(0, 18)}`,
+                  category: activeBusiness.category,
+                  unit: "each",
+                  cost: 10,
+                  price: 15,
+                  stock: quantity,
+                  minStock: 5,
+                  supplierId: suppliers[0]?.id ?? "",
+                  icon: "📦",
+                  sold7: 0,
+                }));
+              void bulkImportProducts(drafts).then((count) => {
+                toast.success(`${count} quick stock item(s) added`);
+                setQuickSelections({});
+                setQuickListOpen(false);
+              });
+            }}
+          >
+            Add selected quantities
+          </Button>
+        </DialogContent>
+      </Dialog>
 
       <RecordSaleDialog open={saleOpen} onOpenChange={setSaleOpen} />
     </div>

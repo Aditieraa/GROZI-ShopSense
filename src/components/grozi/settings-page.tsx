@@ -11,6 +11,7 @@ import { useWorkspace } from "@/lib/grozi-state";
 import { Card, Field, PageHead } from "@/components/grozi/shared-ui";
 import { LanguageSelector } from "@/components/grozi/language-selector";
 import { useLanguage } from "@/lib/language";
+import { groziApi } from "@/lib/grozi-api";
 import {
   getSavedMerchantUpiId,
   isValidUpiId,
@@ -54,6 +55,14 @@ export function SettingsPage() {
     removeSavedMerchantUpiId(activeBusiness.id);
     setMerchantUpiId("");
     toast.success("Merchant UPI setup removed");
+  };
+
+  const connectGoogle = async () => {
+    try {
+      await groziApi.signInWithGoogle();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Google sign-in could not start");
+    }
   };
 
   const submitProfile = async (e: FormEvent<HTMLFormElement>) => {
@@ -167,6 +176,22 @@ export function SettingsPage() {
               )}
             </Button>
           </form>
+        </Card>
+
+        <Card>
+          <h2 className="font-bold text-brand-ink">Account &amp; merchant onboarding</h2>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Securely connect a Google account to save authenticated merchant history. Demo Mode
+            remains available without registration.
+          </p>
+          <Button
+            type="button"
+            variant="outline"
+            className="mt-4"
+            onClick={() => void connectGoogle()}
+          >
+            Continue with Google
+          </Button>
         </Card>
 
         <Card>

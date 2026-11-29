@@ -7,6 +7,54 @@ import { validateProductDraft, type Product, type ProductDraft } from "@/lib/gro
 import { forecastProductDemand, detectDeadStock, analyzeBatchExpiry } from "@/lib/ml-engine";
 
 describe("Security, Negative & Integration Guards", () => {
+  it("blocks medical advice and regulated medicine promotions", async () => {
+    const copilot = await handleApiRequest(
+      new Request("http://localhost:3000/api/ai/copilot", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          query: "What dosage of antibiotic should I take?",
+          metrics: {
+            totalProducts: 1,
+            totalStockValue: 100,
+            lowStockCount: 0,
+            expiredBatchCount: 0,
+            nearExpiry7dCount: 0,
+            expiryValueAtRisk: 0,
+          },
+        }),
+      }),
+      { GROQ_API_KEY: "test-key" },
+    );
+    expect(copilot?.status).toBe(200);
+    const copilotBody = await copilot!.json();
+    expect(copilotBody.intent).toBe("medical_safety");
+
+    const promotion = await handleApiRequest(
+      new Request("http://localhost:3000/api/ai/promotions", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          businessName: "Seva Pharmacy",
+          discountPercentage: 10,
+          objective: "Clear stock",
+          products: [
+            {
+              id: "m-1",
+              name: "Prescription Antibiotic Tablets",
+              unit: "strip",
+              originalPrice: 200,
+              discountedPrice: 180,
+              stockAvailable: 5,
+            },
+          ],
+        }),
+      }),
+      { GROQ_API_KEY: "" },
+    );
+    expect(promotion?.status).toBe(400);
+  });
+
   it("rejects server promotion discounts below product cost", async () => {
     const response = await handleApiRequest(
       new Request("http://localhost:3000/api/ai/promotions", {
