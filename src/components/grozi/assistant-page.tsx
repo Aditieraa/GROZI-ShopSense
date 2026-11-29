@@ -86,25 +86,61 @@ export function AssistantPage() {
   };
 
   const speak = (content: string) => {
-    if (!("speechSynthesis" in window)) {
+    const cleanText = content.replace(/\s+/g, " ").trim().slice(0, 600);
+    if (!cleanText) return;
+    if (typeof window === "undefined" || !("speechSynthesis" in window)) {
       toast.info("Voice playback is not supported by this browser.");
       return;
     }
-    window.speechSynthesis.cancel();
-    const utterance = new SpeechSynthesisUtterance(content);
-    utterance.lang = language.locale;
-    utterance.rate = speechRate;
-    const matchingVoice = window.speechSynthesis
-      .getVoices()
-      .find((voice) => voice.lang.toLowerCase().startsWith(language.code));
-    if (matchingVoice) utterance.voice = matchingVoice;
-    utterance.onend = () => setSpeaking(false);
-    utterance.onerror = () => {
-      setSpeaking(false);
-      toast.error("Voice playback could not start in this browser.");
+
+    const synth = window.speechSynthesis;
+    const wasActive = synth.speaking || synth.pending;
+    if (wasActive) {
+      synth.cancel();
+    }
+
+    const startUtterance = () => {
+      try {
+        synth.resume();
+        const utterance = new SpeechSynthesisUtterance(cleanText);
+        utterance.lang = language.locale;
+        utterance.rate = speechRate;
+        const voices = synth.getVoices();
+        const matchingVoice =
+          voices.find((voice) => voice.lang.toLowerCase() === language.locale.toLowerCase()) ??
+          voices.find((voice) => voice.lang.toLowerCase().startsWith(language.code.toLowerCase())) ??
+          voices.find((voice) => voice.default);
+        if (matchingVoice) utterance.voice = matchingVoice;
+        utterance.onend = () => setSpeaking(false);
+        utterance.onerror = (event) => {
+          setSpeaking(false);
+          const errCode = (event as SpeechSynthesisErrorEvent | undefined)?.error;
+          if (errCode === "canceled" || errCode === "interrupted") return;
+          // Retry once with default browser voice if a regional locale voice failed
+          if (matchingVoice && errCode === "voice-unavailable") {
+            const fallback = new SpeechSynthesisUtterance(cleanText);
+            fallback.rate = speechRate;
+            fallback.onend = () => setSpeaking(false);
+            fallback.onerror = () => setSpeaking(false);
+            setSpeaking(true);
+            synth.speak(fallback);
+            return;
+          }
+          toast.info("Browser speech synthesis is unavailable right now. Use Voice Advisor for server audio.");
+        };
+        setSpeaking(true);
+        synth.speak(utterance);
+      } catch {
+        setSpeaking(false);
+        toast.info("Voice playback is unavailable in this browser.");
+      }
     };
-    setSpeaking(true);
-    window.speechSynthesis.speak(utterance);
+
+    if (wasActive) {
+      window.setTimeout(startUtterance, 50);
+    } else {
+      startUtterance();
+    }
   };
 
   const stopSpeaking = () => {

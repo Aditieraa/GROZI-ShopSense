@@ -21,7 +21,6 @@ import { Button } from "@/components/ui/button";
 import { BrandLogo } from "@/components/grozi/brand-logo";
 import { LanguageSelector } from "@/components/grozi/language-selector";
 import { StoreShowcaseVisual } from "@/components/grozi/store-showcase-visuals";
-import { ThemeToggle } from "@/components/grozi/theme-toggle";
 import { useLanguage } from "@/lib/language";
 import { pageMeta } from "@/lib/route-meta";
 
