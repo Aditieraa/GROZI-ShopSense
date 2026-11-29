@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, PageHead } from "@/components/grozi/shared-ui";
 import { useWorkspace } from "@/lib/grozi-state";
+import { estimateShelfGaps, type ShelfBand } from "@/lib/retail-intelligence";
 
 type BarcodeDetection = { rawValue: string; format: string };
 type BrowserBarcodeDetector = {
@@ -38,6 +39,8 @@ export function GroziVisionPage() {
   const [selectedProductId, setSelectedProductId] = useState<string | null>(null);
   const [quantity, setQuantity] = useState(1);
   const [capturedFile, setCapturedFile] = useState<File | null>(null);
+  const [shelfGaps, setShelfGaps] = useState<ShelfBand[]>([]);
+  const [analysingShelf, setAnalysingShelf] = useState(false);
   const [saving, setSaving] = useState(false);
 
   const selectedProduct = products.find((product) => product.id === selectedProductId) ?? null;
@@ -144,7 +147,9 @@ export function GroziVisionPage() {
       canvas.toBlob(resolve, "image/jpeg", 0.9),
     );
     if (!blob) return;
-    setCapturedFile(new File([blob], `grozi-capture-${Date.now()}.jpg`, { type: "image/jpeg" }));
+    const capture = new File([blob], `grozi-capture-${Date.now()}.jpg`, { type: "image/jpeg" });
+    setCapturedFile(capture);
+    void analyseShelfImage(capture);
     toast.success("Photo captured locally. It has not been uploaded.");
   };
 
@@ -155,6 +160,7 @@ export function GroziVisionPage() {
       return;
     }
     setCapturedFile(file);
+    void analyseShelfImage(file);
     const detectorConstructor = getBarcodeDetector();
     if (!detectorConstructor || !("createImageBitmap" in window)) {
       toast.info(
@@ -170,6 +176,39 @@ export function GroziVisionPage() {
       else toast.info("No supported barcode or QR code was found in this image.");
     } catch {
       toast.info("Photo ready for upload. Barcode detection could not read this image.");
+    }
+  };
+
+  const analyseShelfImage = async (file: File) => {
+    setAnalysingShelf(true);
+    try {
+      const url = URL.createObjectURL(file);
+      const image = new Image();
+      await new Promise<void>((resolve, reject) => {
+        image.onload = () => resolve();
+        image.onerror = () => reject(new Error("The selected image could not be decoded."));
+        image.src = url;
+      });
+      const scale = Math.min(1, 640 / Math.max(image.naturalWidth, image.naturalHeight));
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
+      canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+      const context = canvas.getContext("2d", { willReadFrequently: true });
+      if (!context) throw new Error("Local image analysis is unavailable in this browser.");
+      context.drawImage(image, 0, 0, canvas.width, canvas.height);
+      setShelfGaps(
+        estimateShelfGaps(
+          context.getImageData(0, 0, canvas.width, canvas.height).data,
+          canvas.width,
+          canvas.height,
+        ),
+      );
+      URL.revokeObjectURL(url);
+    } catch (error) {
+      setShelfGaps([]);
+      toast.info(error instanceof Error ? error.message : "Shelf image could not be analysed.");
+    } finally {
+      setAnalysingShelf(false);
     }
   };
 
@@ -271,6 +310,42 @@ export function GroziVisionPage() {
               Live barcode detection is not supplied by this browser. Camera capture and manual
               barcode lookup still work.
             </p>
+          )}
+          {capturedFile && (
+            <div className="mt-4 rounded-xl border border-primary/20 bg-brand-soft/45 p-3">
+              <div className="flex items-center justify-between gap-3">
+                <div>
+                  <h3 className="font-semibold text-brand-ink">ShelfGuard local inspection</h3>
+                  <p className="mt-1 text-xs leading-5 text-muted-foreground">
+                    A conservative image heuristic looks for large low-detail shelf regions. It is
+                    not product recognition and does not update inventory.
+                  </p>
+                </div>
+                <span className="shrink-0 text-xs font-bold text-primary">
+                  {analysingShelf ? "Analysing…" : "Local only"}
+                </span>
+              </div>
+              {!analysingShelf && (
+                <div className="mt-3 flex flex-wrap gap-2">
+                  {shelfGaps.length ? (
+                    shelfGaps.map((gap) => (
+                      <span
+                        key={gap.band}
+                        className="rounded-full bg-card px-2.5 py-1 text-[11px] font-semibold text-brand-deep"
+                      >
+                        Shelf band {gap.band}: ~{Math.round(gap.emptyFraction * 100)}% open ·{" "}
+                        {gap.confidence}% confidence
+                      </span>
+                    ))
+                  ) : (
+                    <span className="text-xs text-muted-foreground">
+                      No sufficiently clear empty shelf band was detected. Reframe and verify
+                      visually.
+                    </span>
+                  )}
+                </div>
+              )}
+            </div>
           )}
         </Card>
 

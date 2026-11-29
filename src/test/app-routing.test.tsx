@@ -13,6 +13,7 @@ describe("App routing", () => {
     "/workspace/overview",
     "/workspace/inventory",
     "/workspace/insights",
+    "/workspace/retail-intelligence",
     "/workspace/voice-advisor",
     "/workspace/action-centre",
     "/workspace/forecast",
