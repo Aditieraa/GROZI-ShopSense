@@ -580,6 +580,9 @@ export function GroziVisionPage() {
             <label className="mt-3 flex cursor-pointer items-center gap-2 text-xs font-semibold text-primary">
               <ImageUp size={15} /> Scan barcode from an uploaded image
               <input
+                id="vision-upload"
+                name="visionUpload"
+                aria-label="Upload barcode or QR image"
                 type="file"
                 accept="image/png,image/jpeg,image/webp"
                 className="sr-only"

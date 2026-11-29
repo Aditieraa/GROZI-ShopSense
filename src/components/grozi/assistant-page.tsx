@@ -258,10 +258,12 @@ export function AssistantPage() {
           <label className="ml-auto flex items-center gap-1.5">
             Speech speed
             <select
+              id="speech-rate"
+              name="speechRate"
+              aria-label="Speech playback rate"
               value={speechRate}
               onChange={(event) => setSpeechRate(Number(event.target.value))}
               className="h-7 rounded-md border border-border bg-card px-1 text-xs"
-              aria-label="Voice playback speed"
             >
               <option value={0.8}>0.8×</option>
               <option value={1}>1×</option>

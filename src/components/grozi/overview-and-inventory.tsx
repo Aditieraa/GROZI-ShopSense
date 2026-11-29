@@ -9,18 +9,7 @@ import {
 } from "react";
 import { Link } from "@tanstack/react-router";
 import { motion } from "framer-motion";
-import {
-  Area,
-  AreaChart,
-  Cell,
-  Line,
-  Pie,
-  PieChart,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from "recharts";
+import { Area, AreaChart, Cell, Line, Pie, PieChart, Tooltip, XAxis, YAxis } from "recharts";
 import {
   Download,
   ImagePlus,
@@ -33,6 +22,7 @@ import {
   Trash2,
   Upload,
 } from "lucide-react";
+import { ResponsiveChart } from "@/components/ui/responsive-chart";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -258,8 +248,8 @@ export function OverviewPage() {
                   <Link to="/workspace/analytics">Full analytics</Link>
                 </Button>
               </div>
-              <div className="mt-5 h-64">
-                <ResponsiveContainer>
+              <div className="mt-5 h-64 w-full min-w-0">
+                <ResponsiveChart>
                   <AreaChart data={salesChartData}>
                     <defs>
                       <linearGradient id="sales" x1="0" x2="0" y1="0" y2="1">
@@ -290,7 +280,7 @@ export function OverviewPage() {
                       strokeWidth={2}
                     />
                   </AreaChart>
-                </ResponsiveContainer>
+                </ResponsiveChart>
               </div>
             </Card>
 
@@ -299,8 +289,8 @@ export function OverviewPage() {
               <p className="mt-1 text-xs text-muted-foreground">
                 Share of active stock units across categories.
               </p>
-              <div className="mt-5 flex h-44 items-center">
-                <ResponsiveContainer>
+              <div className="mt-5 flex h-44 w-full min-w-0 items-center">
+                <ResponsiveChart>
                   <PieChart>
                     <Pie
                       data={categoryMix}
@@ -316,7 +306,7 @@ export function OverviewPage() {
                     </Pie>
                     <Tooltip {...chartTooltip} />
                   </PieChart>
-                </ResponsiveContainer>
+                </ResponsiveChart>
                 <div className="space-y-2">
                   {categoryMix.slice(0, 4).map((item) => (
                     <p key={item.name} className="text-xs text-muted-foreground">
@@ -536,6 +526,9 @@ export function InventoryPage() {
         <div className="flex flex-wrap gap-2">
           <input
             ref={importRef}
+            id="inventory-csv-upload"
+            name="inventoryCsvUpload"
+            aria-label="Import inventory CSV"
             type="file"
             accept=".csv,text/csv"
             className="sr-only"
@@ -591,6 +584,7 @@ export function InventoryPage() {
               </Label>
               <select
                 id="cat-filter"
+                name="categoryFilter"
                 value={categoryFilter}
                 onChange={(e) => setCategoryFilter(e.target.value)}
                 className="h-9 rounded-lg border border-input bg-background px-3 text-xs font-medium"
@@ -1056,6 +1050,7 @@ function ProductDialog({
                 <ImagePlus size={15} /> {uploading ? "Uploading…" : "Upload image"}
                 <input
                   id="product-image"
+                  name="productImage"
                   type="file"
                   accept="image/png,image/jpeg,image/webp"
                   className="sr-only"
@@ -1311,6 +1306,7 @@ export function RecordSaleDialog({
               <Label htmlFor="sale-method">Payment</Label>
               <select
                 id="sale-method"
+                name="paymentMethod"
                 value={paymentMethod}
                 onChange={(e) =>
                   setPaymentMethod(e.target.value as "cash" | "upi" | "card" | "credit")
@@ -1330,6 +1326,7 @@ export function RecordSaleDialog({
               <div key={idx} className="grid grid-cols-[1.5fr_.6fr_.6fr_auto] items-center gap-2">
                 <select
                   aria-label="Product"
+                  name={`saleProduct${idx}`}
                   value={line.productId}
                   onChange={(e) =>
                     setLines((prev) =>

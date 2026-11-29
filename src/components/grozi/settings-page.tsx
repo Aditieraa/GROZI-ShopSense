@@ -285,6 +285,8 @@ export function SettingsPage() {
             <label className="flex items-center justify-between rounded-xl border border-border/70 px-3 py-2.5 text-sm">
               <span>Allow negative stock</span>
               <input
+                id="allow-negative-stock"
+                name="allowNegativeStock"
                 type="checkbox"
                 checked={localSettings.allowNegativeStock}
                 onChange={(e) =>
@@ -307,6 +309,8 @@ export function SettingsPage() {
               <label key={key} className="flex items-center justify-between text-sm">
                 <span>{label}</span>
                 <input
+                  id={`notify-${key}`}
+                  name={key}
                   type="checkbox"
                   checked={Boolean(localSettings[key])}
                   onChange={(e) => setLocalSettings({ ...localSettings, [key]: e.target.checked })}

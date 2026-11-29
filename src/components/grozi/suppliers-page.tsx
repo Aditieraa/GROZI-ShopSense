@@ -334,6 +334,7 @@ export function SuppliersPage() {
                 <div key={idx} className="grid grid-cols-[1.4fr_.6fr_.7fr] items-center gap-2">
                   <select
                     aria-label="PO Product"
+                    name={`poProduct${idx}`}
                     value={item.productId}
                     onChange={(e) => {
                       const prod = products.find((p) => p.id === e.target.value);

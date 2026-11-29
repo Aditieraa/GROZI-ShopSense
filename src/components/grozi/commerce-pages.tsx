@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { motion } from "framer-motion";
-import { Bar, BarChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Bar, BarChart, Tooltip, XAxis, YAxis } from "recharts";
+import { ResponsiveChart } from "@/components/ui/responsive-chart";
 import {
   CalendarDays,
   Check,
@@ -579,6 +580,7 @@ export function PromotionsPage() {
                 <Label htmlFor="promo-obj">Objective</Label>
                 <select
                   id="promo-obj"
+                  name="objective"
                   value={objective}
                   onChange={(e) => setObjective(e.target.value)}
                   className="mt-1 h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
@@ -593,6 +595,7 @@ export function PromotionsPage() {
                 <Label htmlFor="promo-lang">Language</Label>
                 <select
                   id="promo-lang"
+                  name="language"
                   value={language}
                   onChange={(e) => setLanguage(e.target.value)}
                   className="mt-1 h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
@@ -610,6 +613,7 @@ export function PromotionsPage() {
                 <Label htmlFor="promo-channel">Primary channel</Label>
                 <select
                   id="promo-channel"
+                  name="channel"
                   value={channel}
                   onChange={(e) => setChannel(e.target.value)}
                   className="mt-1 h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
@@ -1107,7 +1111,7 @@ export function AnalyticsPage() {
           {dailySeries.length === 0 ? (
             <Empty text="Record a sale to populate revenue and profit trends." />
           ) : (
-            <ResponsiveContainer>
+            <ResponsiveChart>
               <BarChart data={dailySeries}>
                 <XAxis dataKey="day" axisLine={false} tickLine={false} tick={{ fontSize: 11 }} />
                 <YAxis hide />
@@ -1115,7 +1119,7 @@ export function AnalyticsPage() {
                 <Bar dataKey="revenue" name="Revenue" fill="#8064d9" radius={[7, 7, 0, 0]} />
                 <Bar dataKey="profit" name="Gross profit" fill="#49b978" radius={[7, 7, 0, 0]} />
               </BarChart>
-            </ResponsiveContainer>
+            </ResponsiveChart>
           )}
         </div>
       </Card>

@@ -340,6 +340,7 @@ export function ReportsPage() {
             <Label htmlFor="expense-category">Category</Label>
             <select
               id="expense-category"
+              name="expenseCategory"
               value={expenseCategory}
               onChange={(event) => setExpenseCategory(event.target.value)}
               className="mt-1 h-9 w-full rounded-md border border-input bg-background px-3 text-sm"

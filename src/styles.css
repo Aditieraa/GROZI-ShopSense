@@ -165,6 +165,44 @@
   --sidebar-ring: oklch(0.551 0.027 264.364);
 }
 
+.dark {
+  --muted-foreground: oklch(0.82 0.025 290);
+  --border: oklch(1 0 0 / 18%);
+  --brand-ink: oklch(0.94 0.02 290);
+  --brand-soft: oklch(0.29 0.07 294);
+  --brand-mint: oklch(0.28 0.07 153);
+  --brand-green: oklch(0.78 0.14 153);
+}
+
+.dark .text-muted-foreground {
+  color: oklch(0.82 0.025 290);
+}
+
+.dark .text-brand-ink,
+.dark h1,
+.dark h2,
+.dark h3,
+.dark th,
+.dark td {
+  color: oklch(0.94 0.02 290);
+}
+
+.dark input,
+.dark select,
+.dark textarea {
+  color: oklch(0.94 0.02 290);
+  background-color: oklch(0.208 0.042 265.755);
+}
+
+.dark .text-primary {
+  color: oklch(0.78 0.16 294);
+}
+
+.dark .bg-card,
+.dark .bg-background {
+  border-color: oklch(1 0 0 / 12%);
+}
+
 @layer base {
   * {
     border-color: var(--color-border);

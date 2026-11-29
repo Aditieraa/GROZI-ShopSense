@@ -513,6 +513,8 @@ export function RetailIntelligencePage() {
           {selectedPo ? (
             <>
               <select
+                id="receiving-purchase-order"
+                name="purchaseOrder"
                 value={selectedPo.id}
                 onChange={(event) => setSelectedPoId(event.target.value)}
                 aria-label="Purchase order for receiving check"

@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { ArrowUpRight, ChevronRight, Leaf, Sparkles, Truck } from "lucide-react";
-import { Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Line, LineChart, Tooltip, XAxis, YAxis } from "recharts";
+import { ResponsiveChart } from "@/components/ui/responsive-chart";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -239,6 +240,8 @@ export function ForecastPage() {
           </div>
           <div className="flex items-center gap-2">
             <select
+              id="forecast-product"
+              name="forecastProduct"
               aria-label="Select product for forecast chart"
               value={activeForecast?.productId ?? ""}
               onChange={(e) => setSelectedId(e.target.value)}
@@ -259,7 +262,7 @@ export function ForecastPage() {
           {chartSeries.length === 0 ? (
             <Empty text="No forecast data available yet." />
           ) : (
-            <ResponsiveContainer>
+            <ResponsiveChart>
               <LineChart data={chartSeries}>
                 <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fontSize: 11 }} />
                 <YAxis hide />
@@ -284,7 +287,7 @@ export function ForecastPage() {
                   connectNulls
                 />
               </LineChart>
-            </ResponsiveContainer>
+            </ResponsiveChart>
           )}
         </div>
       </Card>
