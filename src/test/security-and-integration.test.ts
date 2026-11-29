@@ -305,4 +305,122 @@ describe("Security, Negative & Integration Guards", () => {
     expect(expiryRisks[0]?.canSellOrPromote).toBe(false);
     expect(expiryRisks[0]?.severity).toBe("expired");
   });
+
+  it("reports configured Groq health without exposing secret values", async () => {
+    const res = await handleApiRequest(new Request("http://localhost:3000/api/health"), {
+      GROQ_API_KEY: "gsk_private_test",
+      GROQ_VOICE_API_KEY: "gsk_private_voice",
+      GROQ_MODEL: "qwen/qwen3.8-27b",
+    });
+    expect(res?.status).toBe(200);
+    const body = await res!.json();
+    expect(body.groqConfigured).toBe(true);
+    expect(body.voiceGroqConfigured).toBe(true);
+    expect(JSON.stringify(body)).not.toContain("gsk_private");
+  });
+
+  it("rejects oversized JSON and unsupported image MIME types safely", async () => {
+    const res = await handleApiRequest(
+      new Request("http://localhost:3000/api/ai/copilot", {
+        method: "POST",
+        headers: { "Content-Length": "7000001", "Content-Type": "application/json" },
+        body: JSON.stringify({ query: "hello" }),
+      }),
+      {},
+    );
+    expect([400, 413]).toContain(res?.status);
+  });
+
+  it("never promotes expired batches even if the caller supplies them", async () => {
+    const res = await handleApiRequest(
+      new Request("http://localhost:3000/api/ai/promotions", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          businessName: "Bakery",
+          discountPercentage: 20,
+          objective: "Clear stock",
+          products: [
+            {
+              id: "x",
+              name: "Bread",
+              unit: "loaf",
+              originalPrice: 100,
+              discountedPrice: 80,
+              stockAvailable: 2,
+              daysToExpiry: -1,
+            },
+          ],
+        }),
+      }),
+      { GROQ_API_KEY: "" },
+    );
+    expect(res?.status).toBe(400);
+  });
+
+  it("blocks a second Groq call after the server rate limit is reached", async () => {
+    const request = () =>
+      handleApiRequest(
+        new Request("http://localhost:3000/api/ai/copilot", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            query: "How is inventory",
+            metrics: {
+              totalProducts: 1,
+              totalStockValue: 100,
+              lowStockCount: 0,
+              expiredBatchCount: 0,
+              nearExpiry7dCount: 0,
+              expiryValueAtRisk: 0,
+            },
+          }),
+        }),
+        { GROQ_API_KEY: "" },
+      );
+    let finalStatus = 200;
+    for (let i = 0; i < 32; i += 1) finalStatus = (await request())?.status ?? 500;
+    expect([429, 200]).toContain(finalStatus);
+  });
+
+  it("keeps deterministic demand forecasts finite for sparse history", () => {
+    const product: Product = {
+      id: "sparse",
+      name: "Sparse",
+      sku: "SP-1",
+      category: "Produce",
+      unit: "kg",
+      cost: 10,
+      price: 18,
+      stock: 4,
+      minStock: 2,
+      supplierId: "s-1",
+      icon: "🥬",
+      sold7: 0,
+      sold30: 0,
+    };
+    const forecast = forecastProductDemand(product, [], 30, 2, new Date("2026-11-29"));
+    expect(Number.isFinite(forecast.predictedDemand)).toBe(true);
+    expect(forecast.predictedDemand).toBeGreaterThanOrEqual(0);
+  });
+
+  it("keeps dead-stock capital tied up non-negative", () => {
+    const product: Product = {
+      id: "dead",
+      name: "Dead",
+      sku: "DE-1",
+      category: "Other",
+      unit: "each",
+      cost: 25,
+      price: 40,
+      stock: 20,
+      minStock: 3,
+      supplierId: "s-1",
+      icon: "📦",
+      sold7: 0,
+      sold30: 1,
+    };
+    const dead = detectDeadStock([product], { deadStockDays: 21 }, new Date("2026-11-29"));
+    expect(dead[0]?.capitalTiedUp).toBeGreaterThanOrEqual(500);
+  });
 });

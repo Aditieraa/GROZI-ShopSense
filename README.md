@@ -10,6 +10,7 @@ GROZI — AI-Powered Inventory & Hyperlocal Promo Assistant for PromptWars × Te
 - **Public customer storefront**: https://grozi-shopsense.vercel.app/shop
 - **GitHub repository**: https://github.com/Aditieraa/GROZI-ShopSense
 - **No-login demo**: https://grozi-shopsense.vercel.app/workspace/overview
+- **LinkedIn submission**: https://www.linkedin.com/posts/aditi-talekar-27a142262_promptwars-techvanza-shopsense-ugcPost-753278052251497473-HYoC
 
 ---
 
@@ -95,7 +96,8 @@ For Supabase PostgreSQL migrations, Edge Function deployment, and live hosting s
 
 ## Submission Verification
 
-- **Testing**: 96 Vitest tests across routing, inventory, ML, security, UPI, barcode, PDF, WhatsApp, accessibility and end-to-end workflows.
+- **Testing**: 103 Vitest tests across routing, inventory, ML, security, UPI, barcode, PDF, WhatsApp, accessibility and end-to-end workflows.
+- **Core domain coverage**: grozi-data 95.58%, ml-engine 94.61%, retail-intelligence 93.47%, PDF reports 96.07%.
 - **Repository size**: 2.31 MB tracked source, below the 10 MB submission limit.
 - **Public demo**: no-login workspace plus a public `/shop` customer storefront.
 - **Security**: server-side AI/voice/weather endpoints, Zod validation, rate limiting, CSP, download security and Supabase RLS.
