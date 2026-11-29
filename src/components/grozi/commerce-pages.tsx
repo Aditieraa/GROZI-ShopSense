@@ -736,12 +736,12 @@ export function PromotionsPage() {
                     </span>
                     <span className="text-[11px] text-white/55">PNG or SVG</span>
                   </div>
-                  <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
+                  <div className="grid gap-2 sm:grid-cols-2">
                     <Button
                       size="sm"
                       variant="ghost"
                       disabled={exportingPng !== null}
-                      className="h-9 justify-start bg-white/10 text-xs text-white hover:bg-white/20 hover:text-white"
+                      className="h-auto min-h-9 min-w-0 justify-start whitespace-normal break-words bg-white/10 px-3 py-2 text-left text-xs leading-tight text-white hover:bg-white/20 hover:text-white"
                       onClick={() => void exportAsset("status")}
                     >
                       <Download size={13} />{" "}
@@ -751,7 +751,7 @@ export function PromotionsPage() {
                       size="sm"
                       variant="ghost"
                       disabled={exportingPng !== null}
-                      className="h-9 justify-start bg-white/10 text-xs text-white hover:bg-white/20 hover:text-white"
+                      className="h-auto min-h-9 min-w-0 justify-start whitespace-normal break-words bg-white/10 px-3 py-2 text-left text-xs leading-tight text-white hover:bg-white/20 hover:text-white"
                       onClick={() => void exportAsset("square")}
                     >
                       <Download size={13} />{" "}
@@ -761,7 +761,7 @@ export function PromotionsPage() {
                       size="sm"
                       variant="ghost"
                       disabled={exportingPng !== null}
-                      className="h-9 justify-start bg-white/10 text-xs text-white hover:bg-white/20 hover:text-white"
+                      className="h-auto min-h-9 min-w-0 justify-start whitespace-normal break-words bg-white/10 px-3 py-2 text-left text-xs leading-tight text-white hover:bg-white/20 hover:text-white"
                       onClick={() => void exportAsset("poster")}
                     >
                       <Download size={13} />{" "}
@@ -770,7 +770,7 @@ export function PromotionsPage() {
                     <Button
                       size="sm"
                       variant="ghost"
-                      className="h-9 justify-start bg-white/10 text-xs text-white hover:bg-white/20 hover:text-white"
+                      className="h-auto min-h-9 min-w-0 justify-start whitespace-normal break-words bg-white/10 px-3 py-2 text-left text-xs leading-tight text-white hover:bg-white/20 hover:text-white"
                       onClick={() => void exportAsset("svg")}
                     >
                       <Download size={13} /> SVG

@@ -39,6 +39,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { buildUpiIntent, generateUpiQrDataUrl, isValidUpiId, normalizeUpiId } from "@/lib/upi";
 import {
   buildCsvString,
   currency,
@@ -1027,7 +1028,7 @@ export function RecordSaleDialog({
   open: boolean;
   onOpenChange: (v: boolean) => void;
 }) {
-  const { products, recordSale, settings } = useWorkspace();
+  const { activeBusiness, products, recordSale, settings } = useWorkspace();
   const sellable = products.filter((p) => {
     const days = getExpiryDays(p.expiryDate);
     return p.stock > 0 && (days === null || days >= 0);
@@ -1039,6 +1040,13 @@ export function RecordSaleDialog({
   const [customerName, setCustomerName] = useState("Walk-in customer");
   const [paymentMethod, setPaymentMethod] = useState<"cash" | "upi" | "card" | "credit">("upi");
   const [submitting, setSubmitting] = useState(false);
+  const [merchantUpiId, setMerchantUpiId] = useState("");
+  const [upiQr, setUpiQr] = useState("");
+  const [upiMessage, setUpiMessage] = useState("");
+  const [paymentConfirmed, setPaymentConfirmed] = useState(false);
+
+  const upiStorageKey = `grozi-upi-vpa:${activeBusiness.id}`;
+  const validMerchantUpi = isValidUpiId(merchantUpiId);
 
   useEffect(() => {
     if (open && lines.length === 0 && sellable[0]) {
@@ -1046,17 +1054,58 @@ export function RecordSaleDialog({
     }
   }, [open, lines.length, sellable]);
 
+  useEffect(() => {
+    if (!open || typeof window === "undefined") return;
+    setMerchantUpiId(window.localStorage.getItem(upiStorageKey) ?? "");
+    setPaymentConfirmed(false);
+    setUpiMessage("");
+  }, [open, upiStorageKey]);
+
   const total = lines.reduce((sum, l) => {
     const p = products.find((x) => x.id === l.productId);
     if (!p) return sum;
     return sum + p.price * l.quantity * (1 - l.discountPercent / 100);
   }, 0);
 
+  const upiIntent = useMemo(() => {
+    if (!validMerchantUpi || total <= 0) return "";
+    return buildUpiIntent({
+      payeeAddress: merchantUpiId,
+      payeeName: activeBusiness.name,
+      amount: total,
+      note: "GROZI POS sale",
+    });
+  }, [activeBusiness.name, merchantUpiId, total, validMerchantUpi]);
+
+  useEffect(() => {
+    let active = true;
+    if (!upiIntent) {
+      setUpiQr("");
+      return undefined;
+    }
+    void generateUpiQrDataUrl(upiIntent)
+      .then((value) => active && setUpiQr(value))
+      .catch(() => active && setUpiQr(""));
+    return () => {
+      active = false;
+    };
+  }, [upiIntent]);
+
   const submit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (lines.length === 0) {
       toast.error("Add at least one in-date item.");
       return;
+    }
+    if (paymentMethod === "upi") {
+      if (!validMerchantUpi) {
+        toast.error("Enter a valid merchant UPI ID before recording this UPI sale.");
+        return;
+      }
+      if (!paymentConfirmed) {
+        toast.error("Confirm the completed payment in your UPI app before recording the sale.");
+        return;
+      }
     }
     setSubmitting(true);
     try {
@@ -1067,6 +1116,7 @@ export function RecordSaleDialog({
       });
       toast.success("Sale recorded and inventory updated");
       setLines([]);
+      setPaymentConfirmed(false);
       onOpenChange(false);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Could not record sale.");
@@ -1191,7 +1241,106 @@ export function RecordSaleDialog({
             <b className="text-lg text-brand-ink">{currency(total, settings.currencyCode)}</b>
           </div>
 
-          <Button disabled={submitting || sellable.length === 0} className="w-full">
+          {paymentMethod === "upi" && (
+            <section
+              aria-labelledby="upi-payment-heading"
+              className="space-y-3 rounded-xl border border-brand/20 bg-brand-soft/30 p-3"
+            >
+              <div>
+                <h3 id="upi-payment-heading" className="font-semibold text-brand-ink">
+                  UPI payment
+                </h3>
+                <p className="mt-0.5 text-xs text-muted-foreground">
+                  Open an installed UPI app or scan the code. GROZI never receives UPI credentials
+                  and cannot verify a payment automatically.
+                </p>
+              </div>
+              <div>
+                <Label htmlFor="merchant-upi-id">Merchant UPI ID</Label>
+                <Input
+                  id="merchant-upi-id"
+                  inputMode="email"
+                  autoComplete="off"
+                  value={merchantUpiId}
+                  onChange={(event) => {
+                    setMerchantUpiId(event.target.value);
+                    setPaymentConfirmed(false);
+                    setUpiMessage("");
+                  }}
+                  onBlur={() => {
+                    if (isValidUpiId(merchantUpiId) && typeof window !== "undefined") {
+                      window.localStorage.setItem(upiStorageKey, normalizeUpiId(merchantUpiId));
+                      setMerchantUpiId(normalizeUpiId(merchantUpiId));
+                      setUpiMessage("Saved securely on this device for this store.");
+                    }
+                  }}
+                  placeholder="merchant@bank"
+                  aria-describedby="merchant-upi-help"
+                  className="mt-1"
+                />
+                <p id="merchant-upi-help" className="mt-1 text-xs text-muted-foreground">
+                  Used only to create the UPI request. It is saved locally on this device, not sent
+                  to GROZI.
+                </p>
+                {merchantUpiId && !validMerchantUpi && (
+                  <p role="alert" className="mt-1 text-xs text-destructive">
+                    Enter a valid UPI ID, for example merchant@bank.
+                  </p>
+                )}
+              </div>
+              {validMerchantUpi && upiIntent && (
+                <div className="grid items-center gap-3 rounded-lg bg-background p-3 sm:grid-cols-[1fr_auto]">
+                  <div className="space-y-2">
+                    <p className="text-sm font-medium">
+                      Request {currency(total, settings.currencyCode)} via UPI
+                    </p>
+                    <Button
+                      type="button"
+                      size="sm"
+                      onClick={() => {
+                        window.location.assign(upiIntent);
+                        setUpiMessage(
+                          "UPI request opened. Complete it in your selected app, then confirm below.",
+                        );
+                      }}
+                    >
+                      Open UPI app
+                    </Button>
+                    <p aria-live="polite" className="text-xs text-muted-foreground">
+                      {upiMessage}
+                    </p>
+                  </div>
+                  {upiQr && (
+                    <img
+                      src={upiQr}
+                      width={112}
+                      height={112}
+                      alt={`UPI QR code for ${currency(total, settings.currencyCode)}`}
+                      className="mx-auto rounded-md border bg-white p-1"
+                    />
+                  )}
+                </div>
+              )}
+              <label className="flex cursor-pointer items-start gap-2 text-sm">
+                <input
+                  type="checkbox"
+                  checked={paymentConfirmed}
+                  onChange={(event) => setPaymentConfirmed(event.target.checked)}
+                  className="mt-1 size-4 accent-primary"
+                />
+                <span>I have confirmed this payment was completed in the customer’s UPI app.</span>
+              </label>
+            </section>
+          )}
+
+          <Button
+            disabled={
+              submitting ||
+              sellable.length === 0 ||
+              (paymentMethod === "upi" && (!validMerchantUpi || !paymentConfirmed))
+            }
+            className="w-full"
+          >
             {submitting ? "Recording sale…" : "Complete sale & deduct FEFO stock"}
           </Button>
         </form>

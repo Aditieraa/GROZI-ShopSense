@@ -299,14 +299,16 @@ export function ForecastPage() {
           <table className="w-full min-w-[740px] text-sm">
             <thead className="bg-muted/45 text-xs text-muted-foreground">
               <tr>
-                <th className="p-4 text-left">Product</th>
-                <th>Current qty.</th>
-                <th>Predicted demand</th>
-                <th>Stockout</th>
-                <th>Priority</th>
-                <th>Reorder qty</th>
-                <th>Confidence</th>
-                <th>Action</th>
+                <th scope="col" className="p-4 text-left">
+                  Product
+                </th>
+                <th scope="col">Current qty.</th>
+                <th scope="col">Predicted demand</th>
+                <th scope="col">Stockout</th>
+                <th scope="col">Priority</th>
+                <th scope="col">Reorder qty</th>
+                <th scope="col">Confidence</th>
+                <th scope="col">Action</th>
               </tr>
             </thead>
             <tbody>

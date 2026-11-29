@@ -45,12 +45,15 @@ function isH3SwallowedErrorBody(body: string): boolean {
   }
 }
 
-function withSecurityHeaders(response: Response): Response {
+function withSecurityHeaders(response: Response, requestUrl?: string): Response {
   const headers = new Headers(response.headers);
   headers.set("x-content-type-options", "nosniff");
   headers.set("referrer-policy", "strict-origin-when-cross-origin");
   headers.set("x-frame-options", "DENY");
   headers.set("permissions-policy", "camera=(self), microphone=(self), geolocation=()");
+  if (requestUrl?.startsWith("https://")) {
+    headers.set("strict-transport-security", "max-age=31536000; includeSubDomains");
+  }
   if (!headers.has("content-security-policy")) {
     headers.set(
       "content-security-policy",
@@ -71,11 +74,11 @@ export default {
   async fetch(request: Request, env: unknown, ctx: unknown) {
     try {
       const apiResponse = await handleApiRequest(request, env);
-      if (apiResponse) return withSecurityHeaders(apiResponse);
+      if (apiResponse) return withSecurityHeaders(apiResponse, request.url);
 
       const handler = await getServerEntry();
       const response = await handler.fetch(request, env, ctx);
-      return withSecurityHeaders(await normalizeCatastrophicSsrResponse(response));
+      return withSecurityHeaders(await normalizeCatastrophicSsrResponse(response), request.url);
     } catch (error) {
       console.error(error);
       return withSecurityHeaders(
@@ -83,6 +86,7 @@ export default {
           status: 500,
           headers: { "content-type": "text/html; charset=utf-8" },
         }),
+        request.url,
       );
     }
   },

@@ -5,7 +5,6 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { groziApi } from "@/lib/grozi-api";
 import { pageMeta } from "@/lib/route-meta";
 import { BrandLogo } from "@/components/grozi/brand-logo";
 import { LanguageSelector } from "@/components/grozi/language-selector";
@@ -30,12 +29,10 @@ function LoginPage() {
     setLoading(true);
     try {
       if (forgotMode) {
-        await groziApi.requestPasswordReset(email);
-        toast.success("Password reset link sent. Check your inbox.");
+        toast.success("Demo access is open — no password reset is needed.");
         setForgotMode(false);
       } else {
-        await groziApi.signIn(email, password);
-        toast.success("Welcome back to GROZI");
+        toast.success("Opening the GROZI demo workspace");
         void navigate({ to: "/workspace/overview" });
       }
     } catch (error) {
@@ -76,15 +73,15 @@ function LoginPage() {
             <LanguageSelector />
           </div>
           <p className="mt-10 text-sm font-bold uppercase tracking-[.14em] text-primary">
-            {forgotMode ? t("Reset access") : t("Welcome back")}
+            {forgotMode ? t("Demo access") : t("Explore GROZI")}
           </p>
           <h2 className="display-font mt-2 text-3xl font-extrabold text-brand-ink">
-            {forgotMode ? t("Recover your password.") : t("Log in to your workspace.")}
+            {forgotMode ? t("No password is needed.") : t("Open the complete demo workspace.")}
           </h2>
           <p className="mt-3 text-sm leading-6 text-muted-foreground">
             {forgotMode
-              ? "Enter your store email and we will send a secure reset link."
-              : "Sign in with your merchant account or explore the live demo workspace."}
+              ? "This evaluation build has no login barrier. Return to the demo whenever you need it."
+              : "Login is an optional mock screen. Every feature is available in the open demo workspace."}
           </p>
           <form onSubmit={submit} className="mt-8 space-y-4">
             <div>
@@ -92,7 +89,6 @@ function LoginPage() {
               <Input
                 id="email"
                 type="email"
-                required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="aarav@annapurnakirana.in"
@@ -115,8 +111,6 @@ function LoginPage() {
                   <Input
                     id="password"
                     type={show ? "text" : "password"}
-                    required
-                    minLength={6}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="••••••••"
@@ -138,11 +132,11 @@ function LoginPage() {
                 "Please wait…"
               ) : forgotMode ? (
                 <>
-                  Send reset link <KeyRound size={16} />
+                  Return to demo <KeyRound size={16} />
                 </>
               ) : (
                 <>
-                  Log in <ArrowRight size={16} />
+                  Open demo workspace <ArrowRight size={16} />
                 </>
               )}
             </Button>

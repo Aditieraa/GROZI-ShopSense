@@ -7,7 +7,6 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Progress } from "@/components/ui/progress";
 import { Textarea } from "@/components/ui/textarea";
-import { groziApi } from "@/lib/grozi-api";
 import { pageMeta } from "@/lib/route-meta";
 import { BrandLogo } from "@/components/grozi/brand-logo";
 import { LanguageSelector } from "@/components/grozi/language-selector";
@@ -44,28 +43,12 @@ function SignupPage() {
 
     setLoading(true);
     try {
-      const result = await groziApi.signUpWithBusiness({
-        email,
-        password,
-        businessName,
-        ownerName,
-        category,
-        phone,
-        address,
-        city,
-        pinCode,
-        description,
-        seedDemoData,
-      });
-      if (result.requiresEmailConfirmation) {
-        toast.success("Account created! Please confirm your email to sign in.");
-        void navigate({ to: "/login" });
-      } else {
-        toast.success("Your GROZI workspace is ready");
-        void navigate({ to: "/workspace/overview" });
-      }
+      // The hackathon build is deliberately open for evaluators. This optional
+      // form is a mock onboarding preview and never creates an external account.
+      toast.success("Your demo GROZI workspace is ready");
+      void navigate({ to: "/workspace/overview" });
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Could not create workspace.");
+      toast.error(error instanceof Error ? error.message : "Could not open the demo workspace.");
     } finally {
       setLoading(false);
     }

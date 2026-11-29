@@ -316,8 +316,8 @@ function WorkspaceFrame() {
     isDemoMode,
     onSignOut: async () => {
       await signOut();
-      toast.success("Signed out");
-      void navigate({ to: "/login" });
+      toast.success("Signed out — the open demo workspace remains available.");
+      void navigate({ to: "/workspace/overview" });
     },
   };
 
@@ -474,10 +474,7 @@ function WorkspaceTopbar({
         </form>
         {isDemoMode && (
           <span className="hidden shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-primary/20 bg-brand-soft px-3 py-1 text-[11px] font-semibold text-brand-deep lg:inline-flex">
-            Demo store ·{" "}
-            <Link to="/login" className="underline">
-              Sign in
-            </Link>
+            Demo store · open access
           </span>
         )}
       </div>
@@ -581,11 +578,11 @@ function WorkspaceTopbar({
             asChild
             variant="ghost"
             size="icon"
-            aria-label="Sign in"
-            title="Sign in"
+            aria-label="Open demo workspace"
+            title="Open demo workspace"
             className="size-8 text-primary"
           >
-            <Link to="/login">
+            <Link to="/workspace/overview">
               <LogIn size={16} />
             </Link>
           </Button>

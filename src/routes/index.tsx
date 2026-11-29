@@ -21,7 +21,7 @@ import { Button } from "@/components/ui/button";
 import { BrandLogo } from "@/components/grozi/brand-logo";
 import { LanguageSelector } from "@/components/grozi/language-selector";
 import { useLanguage } from "@/lib/language";
-import produceBasket from "@/assets/grozi-produce.png";
+import produceBasket from "@/assets/grozi-produce.webp";
 import { pageMeta } from "@/lib/route-meta";
 
 export const Route = createFileRoute("/")({
@@ -128,11 +128,11 @@ function LandingPage() {
           <LanguageSelector className="hidden lg:inline-flex" />
           <div className="flex items-center gap-2 sm:gap-3">
             <Button asChild variant="ghost" className="hidden sm:inline-flex">
-              <Link to="/login">{t("Log in")}</Link>
+              <Link to="/workspace/overview">{t("Open demo")}</Link>
             </Button>
             <Button asChild size="sm" className="rounded-full px-5">
-              <Link to="/signup">
-                {t("Get started")} <ArrowRight size={16} />
+              <Link to="/workspace/overview">
+                {t("Explore workspace")} <ArrowRight size={16} />
               </Link>
             </Button>
           </div>
