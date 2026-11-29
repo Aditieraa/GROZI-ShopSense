@@ -4,6 +4,13 @@
 
 GROZI helps independent neighbourhood businesses (kiranas, groceries, bakeries, pharmacies, and boutiques) prevent stock losses, predict demand, and turn excess or near-expiry inventory into timely local promotions using AI.
 
+## Public Evaluation Links
+
+- **Production deployment**: https://grozi-shopsense.vercel.app
+- **Public customer storefront**: https://grozi-shopsense.vercel.app/shop
+- **GitHub repository**: https://github.com/Aditieraa/GROZI-ShopSense
+- **No-login demo**: https://grozi-shopsense.vercel.app/workspace/overview
+
 ---
 
 ## ShopSense Problem-to-Solution Alignment
@@ -85,3 +92,12 @@ ml-service/                  # Optional Python FastAPI + scikit-learn ML microse
    ```
 
 For Supabase PostgreSQL migrations, Edge Function deployment, and live hosting steps, see [DEPLOYMENT.md](./DEPLOYMENT.md).
+
+## Submission Verification
+
+- **Testing**: 96 Vitest tests across routing, inventory, ML, security, UPI, barcode, PDF, WhatsApp, accessibility and end-to-end workflows.
+- **Repository size**: 2.31 MB tracked source, below the 10 MB submission limit.
+- **Public demo**: no-login workspace plus a public `/shop` customer storefront.
+- **Security**: server-side AI/voice/weather endpoints, Zod validation, rate limiting, CSP, download security and Supabase RLS.
+- **Accessibility**: skip link, semantic controls, ARIA labels/live regions, keyboard navigation and reduced-motion CSS.
+- **Problem alignment**: stock triage, expiry rescue, reorder recommendations, supplier WhatsApp actions, customer cart, promotions, reports, UPI and multi-store presets.

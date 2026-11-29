@@ -139,6 +139,9 @@ function LandingPage() {
           </nav>
           <LanguageSelector className="hidden lg:inline-flex" />
           <div className="flex items-center gap-2 sm:gap-3">
+            <Button asChild variant="ghost" size="sm" className="rounded-full">
+              <Link to="/shop">Customer shop</Link>
+            </Button>
             <Button asChild variant="ghost" className="hidden sm:inline-flex">
               <Link to="/workspace/overview">{t("Open workspace")}</Link>
             </Button>

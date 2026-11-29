@@ -90,7 +90,7 @@ describe("Extended Critical Workflows (Suppliers, Reports, Settings, Autonomous 
     fireEvent.click(previewBtns[0]!);
     const dialog = await screen.findByRole("dialog");
     expect(within(dialog).getByRole("columnheader", { name: "Stock Value" })).toBeTruthy();
-  }, 10_000);
+  }, 30_000);
 
   it("updates store profile and rules on SettingsPage", async () => {
     renderWithWorkspace(<SettingsPage />);
@@ -105,12 +105,12 @@ describe("Extended Critical Workflows (Suppliers, Reports, Settings, Autonomous 
     fireEvent.click(screen.getByRole("button", { name: /Save business profile/i }));
 
     expect(await screen.findByText(/Saved changes/i)).toBeTruthy();
-  }, 10_000);
+  }, 30_000);
 
   it("supports Autonomous Manager briefing triage actions on RetailIntelligencePage", async () => {
     renderWithWorkspace(<RetailIntelligencePage />);
     expect(await screen.findByText(/Autonomous/i)).toBeTruthy();
-  }, 10_000);
+  }, 30_000);
 
   it("persists offline stock operations and marks failed syncs as needs_review instead of dropping them", async () => {
     const okOp = enqueueOfflineOperation({

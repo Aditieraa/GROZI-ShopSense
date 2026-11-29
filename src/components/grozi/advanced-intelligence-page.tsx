@@ -48,6 +48,7 @@ export function ActionCentrePage() {
     sales,
     forecasts,
     expiryRisks,
+    deadStock,
     campaigns,
     settings,
     bulkImportProducts,
@@ -294,6 +295,49 @@ export function ActionCentrePage() {
       </div>
 
       <div className="mt-5 grid gap-5 lg:grid-cols-2">
+        <Card className="lg:col-span-2">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <h2 className="font-bold text-brand-ink">Weekly shop coach</h2>
+              <p className="mt-1 text-xs text-muted-foreground">
+                Plain-language priorities calculated from stock, expiry, forecasts and sales
+              </p>
+            </div>
+            <span className="rounded-full bg-brand-mint px-3 py-1.5 text-xs font-bold text-brand-green">
+              Rescue impact: {currency(green.estimatedValueSaved, settings.currencyCode)}
+            </span>
+          </div>
+          <div className="mt-4 grid gap-3 sm:grid-cols-3">
+            <div className="rounded-xl bg-red-50 p-3">
+              <p className="text-xs text-red-700">Push today</p>
+              <b className="mt-1 block text-sm text-brand-ink">
+                {expiryRisks
+                  .filter((item) => item.canSellOrPromote)
+                  .slice(0, 3)
+                  .map((item) => item.productName)
+                  .join(", ") || "No rescue items"}
+              </b>
+            </div>
+            <div className="rounded-xl bg-brand-soft p-3">
+              <p className="text-xs text-primary">Reorder next</p>
+              <b className="mt-1 block text-sm text-brand-ink">
+                {buyList
+                  .slice(0, 3)
+                  .map((item) => item.productName)
+                  .join(", ") || "No urgent reorder"}
+              </b>
+            </div>
+            <div className="rounded-xl bg-brand-mint/70 p-3">
+              <p className="text-xs text-brand-green">Stop buying</p>
+              <b className="mt-1 block text-sm text-brand-ink">
+                {deadStock
+                  .slice(0, 3)
+                  .map((item) => item.productName)
+                  .join(", ") || "No dead stock"}
+              </b>
+            </div>
+          </div>
+        </Card>
         <Card>
           <div className="flex items-center gap-2">
             <AlertTriangle className="text-primary" size={19} />

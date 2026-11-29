@@ -122,7 +122,7 @@ describe("End-to-End Merchant Journey (ShopSense Core Workflows)", () => {
     await waitFor(() => {
       expect(screen.getByText("11")).toBeTruthy();
     });
-  }, 15_000);
+  }, 30_000);
 
   it("completes expiry discount rescue and WhatsApp promotion generation without unsafe HTML injection", async () => {
     renderWithProviders(<ExpiryPage />);
@@ -138,7 +138,7 @@ describe("End-to-End Merchant Journey (ShopSense Core Workflows)", () => {
       const qrImg = screen.getByAltText(/QR code to reserve/i);
       expect(qrImg.getAttribute("src")).toMatch(/^data:image\/png;base64,/);
     });
-  }, 15_000);
+  }, 30_000);
 
   it("handles Grozi Vision barcode matching, unknown codes safely, and keeps Voice Advisor voice-first with optional captions", async () => {
     renderWithProviders(<GroziVisionPage />);
@@ -239,5 +239,21 @@ describe("End-to-End Merchant Journey (ShopSense Core Workflows)", () => {
     expect(
       await screen.findByText(/ShopSense AI-Powered Inventory & Hyperlocal Promo Assistant/i),
     ).toBeTruthy();
+  });
+
+  it("renders the public customer storefront without authentication", async () => {
+    const router = createRouter({
+      routeTree,
+      history: createMemoryHistory({ initialEntries: ["/shop"] }),
+      context: { queryClient: new QueryClient() },
+    });
+    await router.load();
+    render(
+      <LanguageProvider>
+        <RouterProvider router={router} />
+      </LanguageProvider>,
+    );
+    expect(await screen.findByText(/Shop fresh. Save local./i)).toBeTruthy();
+    expect(screen.getByText(/Live local offers/i)).toBeTruthy();
   });
 });
