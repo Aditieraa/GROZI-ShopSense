@@ -164,7 +164,6 @@ function WorkspaceFrame() {
         <button
           onClick={() => setStoreMenuOpen((open) => !open)}
           className={`flex w-full items-center gap-2.5 rounded-xl border border-border/70 bg-card px-2.5 py-2 text-left transition hover:border-primary/25 ${collapsed ? "justify-center px-1" : ""}`}
-          aria-label="Switch store"
           aria-expanded={storeMenuOpen}
         >
           <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-brand-soft text-primary">
@@ -221,7 +220,7 @@ function WorkspaceFrame() {
         {groups.map((group) => (
           <div key={group}>
             <p
-              className={`mb-1.5 px-2.5 text-[10px] font-bold uppercase tracking-[0.12em] text-muted-foreground/80 ${collapsed ? "sr-only" : ""}`}
+              className={`mb-1.5 px-2.5 text-[10px] font-bold uppercase tracking-[0.12em] text-muted-foreground ${collapsed ? "sr-only" : ""}`}
             >
               {group}
             </p>
@@ -348,14 +347,16 @@ function WorkspaceFrame() {
         <main className="mx-auto w-full max-w-[1510px] flex-1 px-4 py-5 sm:px-6">
           <Outlet />
         </main>
-        <Link
-          to="/workspace/assistant"
-          aria-label="Open Grozi AI assistant"
-          className="fixed bottom-5 right-5 z-20 grid size-14 place-items-center rounded-full brand-gradient text-primary-foreground shadow-soft"
-        >
-          <MessageCircle size={22} />
-          <span className="absolute right-0 top-0 size-3 rounded-full border-2 border-background bg-brand-green" />
-        </Link>
+        <nav aria-label="Quick workspace actions">
+          <Link
+            to="/workspace/assistant"
+            aria-label="Open Grozi AI assistant"
+            className="fixed bottom-5 right-5 z-20 grid size-14 place-items-center rounded-full brand-gradient text-primary-foreground shadow-soft"
+          >
+            <MessageCircle size={22} />
+            <span className="absolute right-0 top-0 size-3 rounded-full border-2 border-background bg-brand-green" />
+          </Link>
+        </nav>
       </div>
 
       <AnimatePresence>
@@ -485,7 +486,11 @@ function WorkspaceTopbar({
           <Button
             variant="ghost"
             size="icon"
-            aria-label="Notifications"
+            aria-label={
+              unreadCount > 0
+                ? `Notifications, ${unreadCount} unread`
+                : "Notifications, no unread alerts"
+            }
             onClick={() => setNotificationsOpen(!notificationsOpen)}
             className="relative size-9"
           >

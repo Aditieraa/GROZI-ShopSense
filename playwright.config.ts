@@ -12,10 +12,18 @@ export default defineConfig({
   },
   projects: [
     { name: "mobile-chromium", use: { ...devices["Pixel 7"] } },
+    {
+      name: "small-mobile-chromium",
+      use: { ...devices["Pixel 7"], viewport: { width: 320, height: 568 } },
+    },
+    {
+      name: "wide-mobile-chromium",
+      use: { ...devices["Pixel 7"], viewport: { width: 430, height: 932 } },
+    },
     { name: "desktop-chromium", use: { ...devices["Desktop Chrome"] } },
   ],
   webServer: {
-    command: "npm run dev -- --host 127.0.0.1",
+    command: "npm run dev -- --host 127.0.0.1 --port 5173",
     url: "http://127.0.0.1:5173",
     reuseExistingServer: true,
     timeout: 120_000,
