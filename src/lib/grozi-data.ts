@@ -387,7 +387,7 @@ export const demoBusinesses: Business[] = [
   {
     id: "demo-biz-2",
     name: "Sahyadri Daily Basket",
-    ownerName: "Aarav Kulkarni",
+    ownerName: "Aditi Kulkarni",
     category: "Specialty Grocery",
     email: "pune@annapurnakirana.in",
     phone: "+91 98220 44112",

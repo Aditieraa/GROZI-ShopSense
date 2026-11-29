@@ -139,7 +139,6 @@ function LandingPage() {
             </a>
           </nav>
           <LanguageSelector className="hidden lg:inline-flex" />
-          <ThemeToggle compact />
           <div className="flex items-center gap-2 sm:gap-3">
             <Button asChild variant="ghost" className="hidden sm:inline-flex">
               <Link to="/workspace/overview">{t("Open workspace")}</Link>

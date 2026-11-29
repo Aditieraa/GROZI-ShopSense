@@ -912,7 +912,7 @@ export const groziApi = {
         chatHistory: [
           {
             who: "ai" as const,
-            text: "Namaste Aarav — I'm Grozi AI, connected to Sahyadri Daily Basket (Pune regional catalog). Ask me about Alphonso mango stock, Solkadhi expiry rescue, or Pune store analytics.",
+            text: "Namaste Aditi — I'm Grozi AI, connected to Sahyadri Daily Basket (Pune regional catalog). Ask me about Alphonso mango stock, Solkadhi expiry rescue, or Pune store analytics.",
           },
         ] as ChatMessage[],
       };
