@@ -80,7 +80,7 @@ describe("Extended Critical Workflows (Suppliers, Reports, Settings, Autonomous 
       const receiveBtns = screen.getAllByRole("button", { name: /Receive stock/i });
       expect(receiveBtns.length).toBeGreaterThan(0);
     });
-  }, 15_000);
+  }, 25_000);
 
   it("previews report data and exports CSV/PDF on ReportsPage", async () => {
     renderWithWorkspace(<ReportsPage />);

@@ -34,6 +34,7 @@ import { Input } from "@/components/ui/input";
 import { WorkspaceProvider, useWorkspace } from "@/lib/grozi-state";
 import { BrandLogo } from "@/components/grozi/brand-logo";
 import { LanguageSelector } from "@/components/grozi/language-selector";
+import { ThemeToggle } from "@/components/grozi/theme-toggle";
 import { useLanguage } from "@/lib/language";
 
 const baseNavItems = [
@@ -473,6 +474,7 @@ function WorkspaceTopbar({
       </div>
       <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
         <LanguageSelector compact className="hidden sm:inline-flex" />
+        <ThemeToggle compact />
         <Link
           to="/workspace/assistant"
           aria-label="Open Grozi AI"

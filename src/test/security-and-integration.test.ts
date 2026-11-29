@@ -7,6 +7,31 @@ import { validateProductDraft, type Product, type ProductDraft } from "@/lib/gro
 import { forecastProductDemand, detectDeadStock, analyzeBatchExpiry } from "@/lib/ml-engine";
 
 describe("Security, Negative & Integration Guards", () => {
+  it("loads category-specific demo inventory for bakery, pharmacy and boutique stores", () => {
+    const bakery = groziApi.getDemoStoreDataForBusiness(
+      "demo-biz-3",
+      "Mithila Artisan Bakery",
+      true,
+    );
+    const pharmacy = groziApi.getDemoStoreDataForBusiness(
+      "demo-biz-4",
+      "Seva Wellness Pharmacy",
+      true,
+    );
+    const boutique = groziApi.getDemoStoreDataForBusiness(
+      "demo-biz-5",
+      "Rangrez Fashion Boutique",
+      true,
+    );
+
+    expect(bakery.products.some((product) => product.category === "Cakes")).toBe(true);
+    expect(bakery.suppliers.some((supplier) => supplier.name.includes("FreshCrust"))).toBe(true);
+    expect(pharmacy.products.some((product) => product.category === "OTC Medicines")).toBe(true);
+    expect(pharmacy.suppliers.some((supplier) => supplier.name.includes("AsterGen"))).toBe(true);
+    expect(boutique.products.some((product) => product.category === "Sarees")).toBe(true);
+    expect(boutique.suppliers.some((supplier) => supplier.name.includes("Rangrez"))).toBe(true);
+  });
+
   it("adds nosniff and cache-control security headers to API responses", async () => {
     const res = await handleApiRequest(new Request("http://localhost:3000/api/health"), {});
     expect(res?.headers.get("x-content-type-options")).toBe("nosniff");

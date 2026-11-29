@@ -19,6 +19,15 @@ GROZI helps independent neighbourhood businesses (kiranas, groceries, bakeries, 
 
 ---
 
+## Chosen Vertical, Approach & Assumptions
+
+- **Chosen Vertical**: **ShopSense — Independent Local Commerce** (neighbourhood grocery stores, kiranas, bakeries, pharmacies, and boutiques).
+- **Approach & Logic**: GROZI replaces manual notebooks and spreadsheets with an end-to-end decision loop: (1) track stock, batches, and FEFO expiry windows; (2) run statistical & ML demand forecasting (Holt double exponential smoothing + day-of-week seasonality + Ridge ensemble) to surface low-stock reorder alerts before stockouts; (3) identify near-expiry and dead-stock items, simulate safe rescue discounts above cost, and generate grounded WhatsApp + printable QR in-store promos; and (4) support multi-store isolation, UPI checkout QR generation, universal barcode/QR scanning, and a voice-first regional advisor.
+- **How the Solution Works**: Built on TanStack Start (React 19 + TypeScript + SSR Nitro server), `src/lib/ml-engine.ts` and `src/lib/retail-intelligence.ts` compute store intelligence deterministically in real time, while `src/server/ai-handlers.ts` (and Supabase Edge Functions) handle server-side Groq LLM reasoning, voice STT/TTS, and Open-Meteo weather signals with strict input validation and deterministic fallbacks.
+- **Assumptions Made**: Open-access Demo Mode (`/workspace/overview`) loads pre-seeded multi-store datasets (Annapurna Kirana & Fresh Mart + Sahyadri Daily Basket) with zero login barrier for immediate evaluation; monetary values default to INR (`₹`); UPI merchant VPAs stay local to the merchant's browser (`localStorage`); and camera/barcode/AI actions always require explicit merchant confirmation before mutating inventory.
+
+---
+
 ## Architecture Overview
 
 ```text

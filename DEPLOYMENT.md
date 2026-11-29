@@ -12,6 +12,7 @@ Server-only secrets (**never** prefix with `VITE_` or commit to git):
 - `GROQ_API_KEY` — Groq API key for AI Copilot & Marketing Studio
 - `GROQ_MODEL` — Defaults to `qwen/qwen3.8-27b`
 - `SUPABASE_SERVICE_ROLE_KEY` — Required only by `scheduled-alerts` Edge Function / admin tasks
+- `SCHEDULED_ALERTS_CRON_SECRET` — Optional but strongly recommended shared secret for the scheduled-alerts cron request
 - `ML_SERVICE_URL` — Optional URL of Python FastAPI `ml-service`
 - `WHATSAPP_WEBHOOK_VERIFY_TOKEN` — Required only when registering the optional Meta webhook
 - `WHATSAPP_WEBHOOK_APP_SECRET` — Required only when registering the optional Meta webhook; verifies `X-Hub-Signature-256` server-side

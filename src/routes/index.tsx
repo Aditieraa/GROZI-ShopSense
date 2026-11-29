@@ -1,5 +1,6 @@
-import { Link, createFileRoute } from "@tanstack/react-router";
+import { Link, createFileRoute, useRouter } from "@tanstack/react-router";
 import { motion } from "framer-motion";
+import { useEffect } from "react";
 import {
   ArrowDown,
   ArrowRight,
@@ -7,7 +8,6 @@ import {
   BarChart3,
   BellRing,
   BrainCircuit,
-  Check,
   CircleDollarSign,
   Clock3,
   Leaf,
@@ -20,15 +20,16 @@ import {
 import { Button } from "@/components/ui/button";
 import { BrandLogo } from "@/components/grozi/brand-logo";
 import { LanguageSelector } from "@/components/grozi/language-selector";
+import { StoreShowcaseVisual } from "@/components/grozi/store-showcase-visuals";
+import { ThemeToggle } from "@/components/grozi/theme-toggle";
 import { useLanguage } from "@/lib/language";
-import produceBasket from "@/assets/grozi-produce.webp";
 import { pageMeta } from "@/lib/route-meta";
 
 export const Route = createFileRoute("/")({
   head: () =>
     pageMeta(
-      "Smart Inventory. Smarter Commerce.",
-      "Predict demand, prevent expiry losses, and turn surplus stock into neighborhood sales with GROZI.",
+      "GROZI for ShopSense",
+      "GROZI is the ShopSense implementation for inventory, expiry rescue, demand forecasting and neighborhood promotions.",
     ),
   component: LandingPage,
 });
@@ -69,23 +70,35 @@ const features = [
 const steps = [
   {
     n: "01",
-    title: "Bring your shelves together",
-    text: "Add products in a few minutes or import your existing list.",
+    title: "Load or enter your stock",
+    text: "Pick a one-click grocery, bakery, pharmacy or boutique preset, or add your own products.",
   },
   {
     n: "02",
-    title: "See the full picture",
-    text: "GROZI organizes stock, sales movement, expiry windows and supplier details.",
+    title: "Run instant stock triage",
+    text: "Spot urgent clearance, dead stock and fast-moving restock alerts automatically.",
   },
   {
     n: "03",
-    title: "Choose your next move",
-    text: "Act on clear signals: replenish, rescue, or share a neighborhood offer.",
+    title: "Copy and share locally",
+    text: "Create WhatsApp copy, a counter notice or a combo offer in one click.",
   },
 ];
 
 function LandingPage() {
   const { t } = useLanguage();
+  const router = useRouter();
+
+  // Warm the workspace route & chunks in the background so clicking "Explore" is instantaneous
+  useEffect(() => {
+    const id = window.setTimeout(() => {
+      void router.preloadRoute({ to: "/workspace/overview" }).catch(() => {
+        // Ignore preload errors in offline/test environments
+      });
+    }, 150);
+    return () => window.clearTimeout(id);
+  }, [router]);
+
   return (
     <main id="main-content" className="min-h-screen overflow-hidden bg-background text-foreground">
       <a
@@ -126,6 +139,7 @@ function LandingPage() {
             </a>
           </nav>
           <LanguageSelector className="hidden lg:inline-flex" />
+          <ThemeToggle compact />
           <div className="flex items-center gap-2 sm:gap-3">
             <Button asChild variant="ghost" className="hidden sm:inline-flex">
               <Link to="/workspace/overview">{t("Open workspace")}</Link>
@@ -150,8 +164,11 @@ function LandingPage() {
             transition={{ duration: 0.45 }}
             className="mb-6 inline-flex items-center gap-2 rounded-full border border-primary/15 bg-brand-soft px-3.5 py-2 text-xs font-semibold text-brand-deep"
           >
-            <Sparkles size={14} /> Built for ShopSense · Neighborhood Inventory &amp; Promo AI
+            <Sparkles size={14} /> Built for independent local shops — no login needed
           </motion.div>
+          <p className="mb-3 text-sm font-bold uppercase tracking-[0.14em] text-primary">
+            ShopSense AI-Powered Inventory &amp; Hyperlocal Promo Assistant
+          </p>
           <motion.h1
             initial={{ opacity: 0, y: 18 }}
             animate={{ opacity: 1, y: 0 }}
@@ -174,11 +191,11 @@ function LandingPage() {
             className="mt-5 flex flex-wrap gap-2 text-xs font-semibold text-brand-ink"
           >
             {[
-              "Inventory & batch tracking",
-              "Demand & reorder forecast",
-              "Expiry discount rescue",
-              "WhatsApp & QR promos",
-              "Margin analytics",
+              "Urgent Clearance",
+              "Dead Stock Discounts",
+              "Restock Alerts",
+              "WhatsApp & QR Promos",
+              "Margin Analytics",
             ].map((item) => (
               <li
                 key={item}
@@ -273,58 +290,7 @@ function LandingPage() {
           </Link>
         </motion.aside>
 
-        <div className="relative mx-auto flex aspect-square w-full max-w-[540px] items-center justify-center overflow-hidden p-8 sm:p-10 lg:max-h-[min(62svh,570px)]">
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-[12%] rounded-full bg-brand-soft/80 blur-[1px]"
-          />
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute right-[6%] top-[6%] hidden size-12 place-items-center rounded-2xl surface-glass shadow-soft hero-orbit text-xl sm:grid"
-          >
-            🍋
-          </div>
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute left-[4%] top-[16%] hidden size-11 place-items-center rounded-2xl surface-glass shadow-soft hero-orbit-delayed text-lg sm:grid"
-          >
-            🍓
-          </div>
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute bottom-[6%] right-[6%] hidden size-11 place-items-center rounded-2xl surface-glass shadow-soft hero-orbit text-lg sm:grid"
-          >
-            🥑
-          </div>
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute bottom-[4%] left-[4%] z-[2] hidden rounded-2xl surface-glass p-2.5 shadow-soft hero-orbit-delayed sm:block"
-          >
-            <div className="flex items-center gap-2">
-              <span className="grid size-8 place-items-center rounded-xl bg-brand-mint text-brand-green">
-                <TrendingUp size={16} />
-              </span>
-              <span>
-                <span className="block text-[11px] text-muted-foreground">Stock health</span>
-                <span className="text-xs font-bold text-brand-ink">Looking fresh</span>
-              </span>
-            </div>
-          </div>
-          <motion.img
-            src={produceBasket}
-            alt="A colorful grocery basket filled with fresh produce"
-            width={1024}
-            height={1024}
-            loading="eager"
-            initial={{ opacity: 0, scale: 0.92, y: 18 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            transition={{ duration: 0.8, ease: "easeOut" }}
-            className="relative z-[1] h-full w-full max-h-[380px] max-w-[74%] object-contain drop-shadow-[0_28px_28px_oklch(0.47_0.12_294_/_18%)]"
-          />
-          <div className="pointer-events-none absolute right-[4%] top-[20%] z-[2] hidden items-center gap-2 rounded-full border border-border/70 bg-card/95 px-3 py-1.5 text-xs font-semibold text-brand-ink shadow-card sm:flex">
-            <Check size={14} className="text-brand-green" /> Ready for the week
-          </div>
-        </div>
+        <StoreShowcaseVisual />
         <a
           href="#features"
           aria-label="Scroll to GROZI features"

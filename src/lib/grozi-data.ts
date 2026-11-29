@@ -398,6 +398,51 @@ export const demoBusinesses: Business[] = [
     isDemo: true,
     createdAt: inDays(-60),
   },
+  {
+    id: "demo-biz-3",
+    name: "Mithila Artisan Bakery",
+    ownerName: "Meera Kapoor",
+    category: "Bakery",
+    email: "hello@mithilabakery.in",
+    phone: "+91 98765 41020",
+    address: "Model Town Main Road",
+    city: "Chandigarh, Punjab",
+    pinCode: "160017",
+    description:
+      "Fresh-bread, pastry, cake and café bakery with morning batches and expiry rescue.",
+    isDemo: true,
+    createdAt: inDays(-45),
+  },
+  {
+    id: "demo-biz-4",
+    name: "Seva Wellness Pharmacy",
+    ownerName: "Dr. Neha Sharma",
+    category: "Pharmacy",
+    email: "care@sevawellness.in",
+    phone: "+91 98150 22018",
+    address: "Civil Lines Market",
+    city: "Jaipur, Rajasthan",
+    pinCode: "302006",
+    description:
+      "Community pharmacy for OTC medicines, wellness products and expiry-controlled inventory.",
+    isDemo: true,
+    createdAt: inDays(-38),
+  },
+  {
+    id: "demo-biz-5",
+    name: "Rangrez Fashion Boutique",
+    ownerName: "Ishita Rao",
+    category: "Boutique",
+    email: "studio@rangrezboutique.in",
+    phone: "+91 99582 70144",
+    address: "Commercial Street",
+    city: "Hyderabad, Telangana",
+    pinCode: "500001",
+    description:
+      "Modern ethnic fashion boutique for apparel, accessories and handcrafted collections.",
+    isDemo: true,
+    createdAt: inDays(-32),
+  },
 ];
 
 export const initialSuppliers: Supplier[] = [
@@ -2044,6 +2089,254 @@ export const sahyadriActivities: Activity[] = [
     icon: "!",
   },
 ];
+
+export const bakerySuppliers: Supplier[] = [
+  {
+    id: "bakery-s-1",
+    businessId: "demo-biz-3",
+    name: "FreshCrust Flour Mills",
+    contact: "Harpreet Singh",
+    phone: "+91 98720 33110",
+    email: "orders@freshcrust.in",
+    address: "Phase 1, Industrial Area, Chandigarh",
+    leadDays: 2,
+    products: ["Whole Wheat Sourdough", "Cake Flour", "Artisan Croissant"],
+  },
+  {
+    id: "bakery-s-2",
+    businessId: "demo-biz-3",
+    name: "Meadow Dairy Ingredients",
+    contact: "Simran Gill",
+    phone: "+91 98550 88441",
+    email: "supply@meadowdairy.in",
+    address: "Dairy Complex, Mohali",
+    leadDays: 1,
+    products: ["Chocolate Truffle Cake", "Butter Croissant", "Cheesecake Slice"],
+  },
+];
+
+export const bakeryProducts: Product[] = [
+  ["bakery-p-1", "Whole Wheat Sourdough", "Bread", "800g loaf", 55, 95, 18, 10, "🥖", 38],
+  ["bakery-p-2", "Butter Croissant", "Pastries", "piece", 32, 60, 24, 12, "🥐", 45],
+  ["bakery-p-3", "Chocolate Truffle Cake", "Cakes", "500g box", 310, 520, 8, 4, "🎂", 16],
+  ["bakery-p-4", "Blueberry Muffin", "Muffins", "piece", 42, 75, 20, 8, "🧁", 28],
+  ["bakery-p-5", "Multigrain Cookies", "Cookies", "200g pack", 75, 140, 32, 10, "🍪", 22],
+  ["bakery-p-6", "Chocolate Brownie", "Desserts", "piece", 48, 90, 14, 6, "🍫", 19],
+  ["bakery-p-7", "Eggless Cheesecake Slice", "Cakes", "slice", 115, 210, 7, 5, "🍰", 12],
+  ["bakery-p-8", "Garlic Herb Focaccia", "Bread", "400g loaf", 68, 125, 11, 8, "🥖", 17],
+].map((row, index) => {
+  const [id, name, category, unit, cost, price, stock, minStock, icon, sold7] = row as [
+    string,
+    string,
+    string,
+    string,
+    number,
+    number,
+    number,
+    number,
+    string,
+    number,
+  ];
+  return {
+    id,
+    businessId: "demo-biz-3",
+    name,
+    sku: `MBK-${String(index + 1).padStart(3, "0")}`,
+    category,
+    unit,
+    cost,
+    price,
+    stock,
+    minStock,
+    supplierId: index % 2 === 0 ? "bakery-s-1" : "bakery-s-2",
+    barcode: `8903000000${String(index + 1).padStart(2, "0")}`,
+    description: `Freshly prepared ${name.toLowerCase()} with bakery-level quality control.`,
+    expiryDate: inDays(index < 4 ? 4 + index : 30 + index),
+    icon,
+    sold7,
+    sold30: sold7 * 4,
+    isDemo: true,
+  };
+});
+
+export const bakeryBatches: InventoryBatch[] = bakeryProducts.map((p, index) => ({
+  id: `bakery-b-${index + 1}`,
+  productId: p.id,
+  batchNumber: `${p.sku}-01`,
+  quantity: p.stock,
+  initialQuantity: p.stock + p.sold7,
+  purchasePrice: p.cost,
+  manufacturingDate: inDays(-1),
+  expiryDate: p.expiryDate,
+  supplierId: p.supplierId,
+  status: "active",
+  receivedAt: inDays(-1),
+}));
+
+export const pharmacySuppliers: Supplier[] = [
+  {
+    id: "pharmacy-s-1",
+    businessId: "demo-biz-4",
+    name: "AsterGen Pharma Distribution",
+    contact: "Anil Verma",
+    phone: "+91 141 401 2200",
+    email: "dispatch@astergen.in",
+    address: "VKIA, Jaipur",
+    leadDays: 2,
+    products: ["Paracetamol 650", "Cetirizine 10mg", "ORS Sachet"],
+  },
+  {
+    id: "pharmacy-s-2",
+    businessId: "demo-biz-4",
+    name: "HealthFirst Wellness Supply",
+    contact: "Pooja Mehta",
+    phone: "+91 141 502 1188",
+    email: "supply@healthfirst.in",
+    address: "Mansarovar, Jaipur",
+    leadDays: 3,
+    products: ["Vitamin C 500mg", "Digital Thermometer", "N95 Mask"],
+  },
+];
+
+export const pharmacyProducts: Product[] = [
+  ["pharmacy-p-1", "Paracetamol 650mg", "OTC Medicines", "10 tablets", 18, 32, 48, 20, "💊", 55],
+  ["pharmacy-p-2", "Cetirizine 10mg", "OTC Medicines", "10 tablets", 22, 38, 36, 15, "💊", 34],
+  ["pharmacy-p-3", "ORS Sachet", "First Aid", "21g sachet", 10, 18, 52, 20, "🧃", 42],
+  ["pharmacy-p-4", "Vitamin C 500mg", "Vitamins", "15 tablets", 95, 180, 22, 10, "🍊", 18],
+  ["pharmacy-p-5", "Digital Thermometer", "Medical Devices", "piece", 120, 225, 14, 6, "🌡️", 11],
+  ["pharmacy-p-6", "Antiseptic Liquid", "First Aid", "100ml bottle", 58, 105, 26, 10, "🧴", 20],
+  ["pharmacy-p-7", "N95 Respirator Mask", "Personal Care", "piece", 25, 55, 40, 15, "😷", 25],
+  ["pharmacy-p-8", "Electrolyte Drink", "Nutrition", "200ml bottle", 28, 55, 30, 12, "🥤", 23],
+].map((row, index) => {
+  const [id, name, category, unit, cost, price, stock, minStock, icon, sold7] = row as [
+    string,
+    string,
+    string,
+    string,
+    number,
+    number,
+    number,
+    number,
+    string,
+    number,
+  ];
+  return {
+    id,
+    businessId: "demo-biz-4",
+    name,
+    sku: `SWP-${String(index + 1).padStart(3, "0")}`,
+    category,
+    unit,
+    cost,
+    price,
+    stock,
+    minStock,
+    supplierId: index % 2 === 0 ? "pharmacy-s-1" : "pharmacy-s-2",
+    barcode: `8904000000${String(index + 1).padStart(2, "0")}`,
+    description: `Community pharmacy stock for ${name.toLowerCase()}, stocked with expiry tracking.`,
+    expiryDate: inDays(120 + index * 30),
+    manufacturingDate: inDays(-30),
+    icon,
+    sold7,
+    sold30: sold7 * 4,
+    isDemo: true,
+  };
+});
+
+export const pharmacyBatches: InventoryBatch[] = pharmacyProducts.map((p, index) => ({
+  id: `pharmacy-b-${index + 1}`,
+  productId: p.id,
+  batchNumber: `${p.sku}-01`,
+  quantity: p.stock,
+  initialQuantity: p.stock + p.sold7,
+  purchasePrice: p.cost,
+  manufacturingDate: p.manufacturingDate,
+  expiryDate: p.expiryDate,
+  supplierId: p.supplierId,
+  status: "active",
+  receivedAt: inDays(-3),
+}));
+
+export const boutiqueSuppliers: Supplier[] = [
+  {
+    id: "boutique-s-1",
+    businessId: "demo-biz-5",
+    name: "Rangrez Textile Collective",
+    contact: "Aditi Menon",
+    phone: "+91 40 2321 7710",
+    email: "orders@rangreztextiles.in",
+    address: "Charminar, Hyderabad",
+    leadDays: 4,
+    products: ["Handblock Kurta Set", "Chanderi Dupatta", "Silk Saree"],
+  },
+  {
+    id: "boutique-s-2",
+    businessId: "demo-biz-5",
+    name: "Studio Accent Accessories",
+    contact: "Kabir Khan",
+    phone: "+91 40 2980 5542",
+    email: "studio@accentaccessories.in",
+    address: "Banjara Hills, Hyderabad",
+    leadDays: 3,
+    products: ["Oxidised Jhumkas", "Embroidered Potli", "Handcrafted Scarf"],
+  },
+];
+
+export const boutiqueProducts: Product[] = [
+  ["boutique-p-1", "Handblock Cotton Kurta Set", "Apparel", "set", 850, 1499, 12, 5, "👗", 9],
+  ["boutique-p-2", "Chanderi Silk Dupatta", "Dupattas", "piece", 620, 1199, 18, 6, "🧣", 13],
+  ["boutique-p-3", "Oxidised Silver Jhumkas", "Jewellery", "pair", 180, 399, 25, 8, "💍", 21],
+  ["boutique-p-4", "Embroidered Potli Bag", "Accessories", "piece", 260, 549, 16, 5, "👜", 14],
+  ["boutique-p-5", "Kalamkari Cotton Saree", "Sarees", "piece", 980, 1799, 9, 4, "🥻", 7],
+  ["boutique-p-6", "Printed Linen Shirt", "Apparel", "piece", 520, 999, 20, 8, "👔", 16],
+  ["boutique-p-7", "Handcrafted Cotton Scarf", "Accessories", "piece", 240, 499, 22, 8, "🧣", 18],
+  ["boutique-p-8", "Festive Mirror Work Jacket", "Apparel", "piece", 1100, 2199, 6, 3, "🧥", 5],
+].map((row, index) => {
+  const [id, name, category, unit, cost, price, stock, minStock, icon, sold7] = row as [
+    string,
+    string,
+    string,
+    string,
+    number,
+    number,
+    number,
+    number,
+    string,
+    number,
+  ];
+  return {
+    id,
+    businessId: "demo-biz-5",
+    name,
+    sku: `RBQ-${String(index + 1).padStart(3, "0")}`,
+    category,
+    unit,
+    cost,
+    price,
+    stock,
+    minStock,
+    supplierId: index % 2 === 0 ? "boutique-s-1" : "boutique-s-2",
+    barcode: `8905000000${String(index + 1).padStart(2, "0")}`,
+    description: `Curated ${name.toLowerCase()} selected for the Rangrez boutique collection.`,
+    icon,
+    sold7,
+    sold30: sold7 * 4,
+    isDemo: true,
+  };
+});
+
+export const boutiqueBatches: InventoryBatch[] = boutiqueProducts.map((p, index) => ({
+  id: `boutique-b-${index + 1}`,
+  productId: p.id,
+  batchNumber: `${p.sku}-01`,
+  quantity: p.stock,
+  initialQuantity: p.stock + p.sold7,
+  purchasePrice: p.cost,
+  manufacturingDate: inDays(-20),
+  supplierId: p.supplierId,
+  status: "active",
+  receivedAt: inDays(-12),
+}));
 
 export const salesByDay = [
   { day: "Mon", actual: 2420, forecast: 2510 },

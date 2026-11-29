@@ -16,6 +16,15 @@ import {
   sahyadriProducts,
   sahyadriPurchaseOrders,
   sahyadriStockMovements,
+  bakeryProducts,
+  bakeryBatches,
+  bakerySuppliers,
+  pharmacyProducts,
+  pharmacyBatches,
+  pharmacySuppliers,
+  boutiqueProducts,
+  boutiqueBatches,
+  boutiqueSuppliers,
   type Activity,
   type BatchDraft,
   type Business,
@@ -148,6 +157,70 @@ function mapSupplierRow(row: Record<string, unknown>, products: Product[]): Supp
     leadDays: Number(row["lead_days"] ?? 2),
     products: products.filter((p) => p.supplierId === id).map((p) => p.name),
   };
+}
+
+function buildCategorySales(
+  businessId: string,
+  storeName: string,
+  products: Product[],
+): { sales: Sale[]; movements: StockMovement[] } {
+  const sales: Sale[] = Array.from({ length: 14 }, (_, index) => {
+    const product = products[(index * 3) % products.length]!;
+    const quantity = 1 + (index % 3);
+    const unitPrice = product.price;
+    const discountPercent = index % 5 === 0 ? 10 : 0;
+    const subtotal = +(unitPrice * quantity).toFixed(2);
+    const discountAmount = +(subtotal * (discountPercent / 100)).toFixed(2);
+    const totalAmount = +(subtotal - discountAmount).toFixed(2);
+    const totalCogs = +(product.cost * quantity).toFixed(2);
+    const soldAt = new Date();
+    soldAt.setDate(soldAt.getDate() - (13 - index));
+    soldAt.setHours(10 + (index % 8), (index * 7) % 60, 0, 0);
+    return {
+      id: `${businessId}-sale-${index + 1}`,
+      saleNumber: `${storeName.slice(0, 3).toUpperCase()}-${2100 + index}`,
+      customerName: index % 3 === 0 ? "Walk-in customer" : `Customer ${index + 1}`,
+      paymentMethod:
+        index % 4 === 0 ? "cash" : index % 4 === 1 ? "upi" : index % 4 === 2 ? "card" : "upi",
+      subtotal,
+      discountAmount,
+      totalAmount,
+      totalCogs,
+      grossProfit: +(totalAmount - totalCogs).toFixed(2),
+      soldAt: soldAt.toISOString(),
+      isDemo: true,
+      items: [
+        {
+          id: `${businessId}-sale-${index + 1}-item`,
+          productId: product.id,
+          productName: product.name,
+          quantity,
+          unitPrice,
+          unitCost: product.cost,
+          discountPercent,
+          lineTotal: totalAmount,
+          lineCogs: totalCogs,
+        },
+      ],
+    };
+  });
+  const movements: StockMovement[] = sales.slice(0, 8).map((sale, index) => {
+    const item = sale.items[0]!;
+    const product = products.find((p) => p.id === item.productId)!;
+    return {
+      id: `${businessId}-movement-${index + 1}`,
+      productId: item.productId,
+      productName: item.productName,
+      movementType: "sale",
+      quantityDelta: -item.quantity,
+      quantityBefore: product.stock + item.quantity,
+      quantityAfter: product.stock,
+      unitCost: item.unitCost,
+      reason: `Recorded demo sale (${sale.paymentMethod})`,
+      createdAt: sale.soldAt,
+    };
+  });
+  return { sales, movements };
 }
 
 export const groziApi = {
@@ -643,9 +716,26 @@ export const groziApi = {
   getDemoWorkspaceSeed() {
     return {
       businesses: structuredClone(demoBusinesses),
-      products: structuredClone([...initialProducts, ...sahyadriProducts]),
-      batches: structuredClone(initialBatches),
-      suppliers: structuredClone(initialSuppliers),
+      products: structuredClone([
+        ...initialProducts,
+        ...sahyadriProducts,
+        ...bakeryProducts,
+        ...pharmacyProducts,
+        ...boutiqueProducts,
+      ]),
+      batches: structuredClone([
+        ...initialBatches,
+        ...sahyadriBatches,
+        ...bakeryBatches,
+        ...pharmacyBatches,
+        ...boutiqueBatches,
+      ]),
+      suppliers: structuredClone([
+        ...initialSuppliers,
+        ...bakerySuppliers,
+        ...pharmacySuppliers,
+        ...boutiqueSuppliers,
+      ]),
       sales: structuredClone(initialDemoSales),
       movements: structuredClone(initialStockMovements),
       purchaseOrders: structuredClone(initialPurchaseOrders),
@@ -657,14 +747,156 @@ export const groziApi = {
 
   /** Returns demo products for a specific business in demo/offline mode. */
   getDemoProductsForBusiness(businessId: string): Product[] {
-    if (businessId === "demo-biz-2") {
-      return structuredClone(sahyadriProducts);
-    }
+    if (businessId === "demo-biz-2") return structuredClone(sahyadriProducts);
+    if (businessId === "demo-biz-3") return structuredClone(bakeryProducts);
+    if (businessId === "demo-biz-4") return structuredClone(pharmacyProducts);
+    if (businessId === "demo-biz-5") return structuredClone(boutiqueProducts);
     return structuredClone(initialProducts);
   },
 
   /** Returns the complete isolated demo dataset for a given store. */
   getDemoStoreDataForBusiness(businessId: string, businessName?: string, seedDemo = true) {
+    const nameHint = (businessName ?? "").toLowerCase();
+    if (nameHint.includes("bakery") || nameHint.includes("bake")) {
+      const storeName = businessName ?? "Bakery";
+      const categoryData = buildCategorySales("demo-biz-3", storeName, bakeryProducts);
+      return {
+        products: structuredClone(bakeryProducts),
+        batches: structuredClone(bakeryBatches),
+        suppliers: structuredClone(bakerySuppliers),
+        sales: categoryData.sales,
+        movements: categoryData.movements,
+        purchaseOrders: [] as PurchaseOrder[],
+        campaigns: [] as MarketingCampaign[],
+        notifications: [] as NotificationItem[],
+        settings: structuredClone(defaultBusinessSettings),
+        activities: [
+          {
+            id: "bakery-current-sale",
+            title: "Bakery sale recorded",
+            detail: `${storeName} · fresh counter sale`,
+            time: "18 min ago",
+            icon: "₹",
+          },
+          {
+            id: "bakery-current-stock",
+            title: "Near-expiry batch",
+            detail: "Eggless Cheesecake Slice · 2 days left",
+            time: "Today",
+            icon: "!",
+          },
+          {
+            id: "bakery-current-supplier",
+            title: "Supplier catalog synced",
+            detail: "FreshCrust Flour Mills · ready for reorder",
+            time: "Yesterday",
+            icon: "↓",
+          },
+        ] as Activity[],
+        chatHistory: [
+          {
+            who: "ai" as const,
+            text: `Namaste — I'm Grozi AI, connected to ${storeName}. Ask me about bakery demand, expiry rescue, low stock, or fresh-batch reorders.`,
+          },
+        ] as ChatMessage[],
+      };
+    }
+    if (
+      nameHint.includes("pharmacy") ||
+      nameHint.includes("wellness") ||
+      nameHint.includes("medical")
+    ) {
+      const storeName = businessName ?? "Pharmacy";
+      const categoryData = buildCategorySales("demo-biz-4", storeName, pharmacyProducts);
+      return {
+        products: structuredClone(pharmacyProducts),
+        batches: structuredClone(pharmacyBatches),
+        suppliers: structuredClone(pharmacySuppliers),
+        sales: categoryData.sales,
+        movements: categoryData.movements,
+        purchaseOrders: [] as PurchaseOrder[],
+        campaigns: [] as MarketingCampaign[],
+        notifications: [] as NotificationItem[],
+        settings: structuredClone(defaultBusinessSettings),
+        activities: [
+          {
+            id: "pharmacy-current-sale",
+            title: "Pharmacy sale recorded",
+            detail: `${storeName} · counter sale`,
+            time: "18 min ago",
+            icon: "₹",
+          },
+          {
+            id: "pharmacy-current-stock",
+            title: "Low stock alert",
+            detail: "Vitamin C 500mg · reorder soon",
+            time: "Today",
+            icon: "!",
+          },
+          {
+            id: "pharmacy-current-supplier",
+            title: "Supplier catalog synced",
+            detail: "AsterGen Pharma Distribution · ready for reorder",
+            time: "Yesterday",
+            icon: "↓",
+          },
+        ] as Activity[],
+        chatHistory: [
+          {
+            who: "ai" as const,
+            text: `Namaste — I'm Grozi AI, connected to ${storeName}. Ask me about pharmacy demand, expiry dates, low stock, or supplier reorders.`,
+          },
+        ] as ChatMessage[],
+      };
+    }
+    if (
+      nameHint.includes("boutique") ||
+      nameHint.includes("fashion") ||
+      nameHint.includes("rangrez")
+    ) {
+      const storeName = businessName ?? "Boutique";
+      const categoryData = buildCategorySales("demo-biz-5", storeName, boutiqueProducts);
+      return {
+        products: structuredClone(boutiqueProducts),
+        batches: structuredClone(boutiqueBatches),
+        suppliers: structuredClone(boutiqueSuppliers),
+        sales: categoryData.sales,
+        movements: categoryData.movements,
+        purchaseOrders: [] as PurchaseOrder[],
+        campaigns: [] as MarketingCampaign[],
+        notifications: [] as NotificationItem[],
+        settings: structuredClone(defaultBusinessSettings),
+        activities: [
+          {
+            id: "boutique-current-sale",
+            title: "Boutique sale recorded",
+            detail: `${storeName} · counter sale`,
+            time: "18 min ago",
+            icon: "₹",
+          },
+          {
+            id: "boutique-current-stock",
+            title: "Low stock alert",
+            detail: "Festive Mirror Work Jacket · reorder soon",
+            time: "Today",
+            icon: "!",
+          },
+          {
+            id: "boutique-current-supplier",
+            title: "Supplier catalog synced",
+            detail: "Rangrez Textile Collective · ready for reorder",
+            time: "Yesterday",
+            icon: "↓",
+          },
+        ] as Activity[],
+        chatHistory: [
+          {
+            who: "ai" as const,
+            text: `Namaste — I'm Grozi AI, connected to ${storeName}. Ask me about apparel demand, slow-moving stock, collections, or supplier reorders.`,
+          },
+        ] as ChatMessage[],
+      };
+    }
     if (businessId === "demo-biz-2") {
       return {
         products: structuredClone(sahyadriProducts),
@@ -681,6 +913,84 @@ export const groziApi = {
           {
             who: "ai" as const,
             text: "Namaste Aarav — I'm Grozi AI, connected to Sahyadri Daily Basket (Pune regional catalog). Ask me about Alphonso mango stock, Solkadhi expiry rescue, or Pune store analytics.",
+          },
+        ] as ChatMessage[],
+      };
+    }
+
+    const categoryStores: Record<
+      string,
+      {
+        name: string;
+        products: Product[];
+        batches: InventoryBatch[];
+        suppliers: Supplier[];
+        lowStockName: string;
+      }
+    > = {
+      "demo-biz-3": {
+        name: "Mithila Artisan Bakery",
+        products: bakeryProducts,
+        batches: bakeryBatches,
+        suppliers: bakerySuppliers,
+        lowStockName: "Eggless Cheesecake Slice",
+      },
+      "demo-biz-4": {
+        name: "Seva Wellness Pharmacy",
+        products: pharmacyProducts,
+        batches: pharmacyBatches,
+        suppliers: pharmacySuppliers,
+        lowStockName: "Vitamin C 500mg",
+      },
+      "demo-biz-5": {
+        name: "Rangrez Fashion Boutique",
+        products: boutiqueProducts,
+        batches: boutiqueBatches,
+        suppliers: boutiqueSuppliers,
+        lowStockName: "Festive Mirror Work Jacket",
+      },
+    };
+    const categoryStore = categoryStores[businessId];
+    if (categoryStore) {
+      const storeName = businessName ?? categoryStore.name;
+      const categoryData = buildCategorySales(businessId, storeName, categoryStore.products);
+      return {
+        products: structuredClone(categoryStore.products),
+        batches: structuredClone(categoryStore.batches),
+        suppliers: structuredClone(categoryStore.suppliers),
+        sales: categoryData.sales,
+        movements: categoryData.movements,
+        purchaseOrders: [] as PurchaseOrder[],
+        campaigns: [] as MarketingCampaign[],
+        notifications: [] as NotificationItem[],
+        settings: structuredClone(defaultBusinessSettings),
+        activities: [
+          {
+            id: `${businessId}-activity-sale`,
+            title: "Recent sale recorded",
+            detail: `${storeName} · UPI and card payments`,
+            time: "18 min ago",
+            icon: "₹",
+          },
+          {
+            id: `${businessId}-activity-stock`,
+            title: "Low stock alert",
+            detail: `${categoryStore.lowStockName} needs restocking`,
+            time: "Today",
+            icon: "!",
+          },
+          {
+            id: `${businessId}-activity-supplier`,
+            title: "Supplier catalog synced",
+            detail: `${categoryStore.suppliers[0]?.name ?? "Supplier"} · ready for reorder`,
+            time: "Yesterday",
+            icon: "↓",
+          },
+        ] as Activity[],
+        chatHistory: [
+          {
+            who: "ai" as const,
+            text: `Namaste — I'm Grozi AI, connected to ${storeName}. Ask me about category demand, low stock, expiry rescue, reorders, or sales performance.`,
           },
         ] as ChatMessage[],
       };

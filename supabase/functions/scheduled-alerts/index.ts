@@ -6,6 +6,13 @@ serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
 
   try {
+    const cronSecret = Deno.env.get("SCHEDULED_ALERTS_CRON_SECRET") ?? "";
+    if (cronSecret) {
+      const suppliedSecret = req.headers.get("x-scheduled-alert-secret") ?? "";
+      if (suppliedSecret !== cronSecret) {
+        return jsonResponse({ error: "Forbidden scheduler request" }, 403);
+      }
+    }
     const supabaseUrl = Deno.env.get("SUPABASE_URL") ?? "";
     const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
     if (!serviceKey) return jsonResponse({ error: "Service role key missing" }, 500);

@@ -236,5 +236,8 @@ describe("End-to-End Merchant Journey (ShopSense Core Workflows)", () => {
     expect(
       await screen.findByText(/prevent stock losses, predict demand and turn excess inventory/i),
     ).toBeTruthy();
+    expect(
+      await screen.findByText(/ShopSense AI-Powered Inventory & Hyperlocal Promo Assistant/i),
+    ).toBeTruthy();
   });
 });

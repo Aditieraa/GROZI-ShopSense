@@ -230,23 +230,36 @@ function deriveNotifications(
 export function WorkspaceProvider({ children }: { children: ReactNode }) {
   const { language } = useLanguage();
   const demoSeed = useMemo(() => groziApi.getDemoWorkspaceSeed(), []);
+  const initialSlice = useMemo(
+    () =>
+      groziApi.getDemoStoreDataForBusiness(
+        demoSeed.businesses[0]!.id,
+        demoSeed.businesses[0]!.name,
+        true,
+      ),
+    [demoSeed.businesses],
+  );
 
   const [user, setUser] = useState<UserProfile | null>(null);
   const [businesses, setBusinesses] = useState<Business[]>(demoSeed.businesses);
   const [activeBusinessId, setActiveBusinessId] = useState<string>(demoSeed.businesses[0]!.id);
-  const [products, setProducts] = useState<Product[]>([]);
-  const [batches, setBatches] = useState<InventoryBatch[]>([]);
-  const [suppliers, setSuppliers] = useState<Supplier[]>([]);
-  const [sales, setSales] = useState<Sale[]>([]);
-  const [movements, setMovements] = useState<StockMovement[]>([]);
-  const [purchaseOrders, setPurchaseOrders] = useState<PurchaseOrder[]>([]);
-  const [campaigns, setCampaigns] = useState<MarketingCampaign[]>([]);
-  const [persistedNotifications, setPersistedNotifications] = useState<NotificationItem[]>([]);
-  const [settings, setSettings] = useState<BusinessSettings>(defaultBusinessSettings);
-  const [activities, setActivities] = useState<Activity[]>([]);
-  const [chatHistory, setChatHistory] = useState<ChatMessage[]>([]);
+  const [products, setProducts] = useState<Product[]>(initialSlice.products);
+  const [batches, setBatches] = useState<InventoryBatch[]>(initialSlice.batches);
+  const [suppliers, setSuppliers] = useState<Supplier[]>(initialSlice.suppliers);
+  const [sales, setSales] = useState<Sale[]>(initialSlice.sales);
+  const [movements, setMovements] = useState<StockMovement[]>(initialSlice.movements);
+  const [purchaseOrders, setPurchaseOrders] = useState<PurchaseOrder[]>(
+    initialSlice.purchaseOrders,
+  );
+  const [campaigns, setCampaigns] = useState<MarketingCampaign[]>(initialSlice.campaigns);
+  const [persistedNotifications, setPersistedNotifications] = useState<NotificationItem[]>(
+    initialSlice.notifications,
+  );
+  const [settings, setSettings] = useState<BusinessSettings>(initialSlice.settings);
+  const [activities, setActivities] = useState<Activity[]>(initialSlice.activities);
+  const [chatHistory, setChatHistory] = useState<ChatMessage[]>(initialSlice.chatHistory);
   const [horizonDays, setHorizonDays] = useState<7 | 14 | 30>(30);
-  const [ready, setReady] = useState(false);
+  const [ready, setReady] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [online, setOnline] = useState(() =>
     typeof navigator === "undefined" ? true : navigator.onLine,
@@ -286,16 +299,27 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
       seed.businesses[0]!;
     const fallbackSlice = groziApi.getDemoStoreDataForBusiness(
       initialBiz.id,
-      initialBiz.name,
+      `${initialBiz.category} ${initialBiz.name}`,
       true,
     );
     const hasStaleSahyadriProducts =
       saved &&
       saved.activeBusinessId === "demo-biz-2" &&
       !saved.products.some((p) => p.businessId === "demo-biz-2");
+    const activeSavedBusiness =
+      saved?.businesses.find((b) => b.id === saved.activeBusinessId) ?? initialBiz;
+    const activeName = `${activeSavedBusiness.category} ${activeSavedBusiness.name}`.toLowerCase();
+    const hasWrongCategoryProducts =
+      saved &&
+      ((activeName.includes("bakery") &&
+        !saved.products.some((p) => p.businessId === "demo-biz-3")) ||
+        (activeName.includes("pharmacy") &&
+          !saved.products.some((p) => p.businessId === "demo-biz-4")) ||
+        ((activeName.includes("boutique") || activeName.includes("fashion")) &&
+          !saved.products.some((p) => p.businessId === "demo-biz-5")));
 
     const slice: DemoStoreSlice =
-      saved && !hasStaleSahyadriProducts
+      saved && !hasStaleSahyadriProducts && !hasWrongCategoryProducts
         ? {
             products: saved.products.filter(
               (p) => !p.businessId || p.businessId === saved.activeBusinessId,
@@ -313,7 +337,14 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
           }
         : fallbackSlice;
 
-    const loadedBusinesses = saved?.businesses ?? seed.businesses;
+    const savedBusinesses = saved?.businesses ?? [];
+    const loadedBusinesses = [
+      ...seed.businesses,
+      ...savedBusinesses.filter(
+        (savedBusiness) =>
+          !seed.businesses.some((seedBusiness) => seedBusiness.id === savedBusiness.id),
+      ),
+    ];
     demoStoresRef.current[initialBiz.id] = slice;
     setBusinesses(loadedBusinesses);
     setActiveBusinessId(initialBiz.id);
@@ -480,7 +511,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
         demoStoresRef.current[businessId] ??
         groziApi.getDemoStoreDataForBusiness(
           businessId,
-          targetBiz?.name,
+          targetBiz ? `${targetBiz.category} ${targetBiz.name}` : undefined,
           Boolean(targetBiz?.isDemo),
         );
       demoStoresRef.current[businessId] = nextSlice;
@@ -587,7 +618,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
           };
           const nextSlice = groziApi.getDemoStoreDataForBusiness(
             created.id,
-            created.name,
+            `${created.category} ${created.name}`,
             seedDemo,
           );
           demoStoresRef.current[created.id] = nextSlice;
