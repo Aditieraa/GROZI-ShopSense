@@ -195,14 +195,14 @@ function SignupPage() {
               )}
               <Button disabled={loading} className="h-11 flex-1">
                 {loading ? (
-                  "Creating workspace…"
+                  "Opening workspace…"
                 ) : step === 1 ? (
                   <>
                     {t("Continue")} <ArrowRight size={16} />
                   </>
                 ) : (
                   <>
-                    <Check size={16} /> Create GROZI workspace
+                    <Check size={16} /> Open demo workspace
                   </>
                 )}
               </Button>
@@ -210,9 +210,9 @@ function SignupPage() {
           </form>
         </section>
         <p className="mt-6 text-center text-sm text-muted-foreground">
-          Already have an account?{" "}
-          <Link to="/login" className="font-bold text-primary">
-            {t("Log in")}
+          Prefer to skip the optional preview?{" "}
+          <Link to="/workspace/overview" className="font-bold text-primary">
+            {t("Open the demo")}
           </Link>
         </p>
       </div>

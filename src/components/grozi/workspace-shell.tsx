@@ -16,7 +16,6 @@ import {
   Camera,
   LayoutDashboard,
   Leaf,
-  LogIn,
   LogOut,
   Menu,
   MessageCircle,
@@ -315,9 +314,12 @@ function WorkspaceFrame() {
     isAuthenticated,
     isDemoMode,
     onSignOut: async () => {
-      await signOut();
-      toast.success("Signed out — the open demo workspace remains available.");
-      void navigate({ to: "/workspace/overview" });
+      try {
+        await signOut();
+      } finally {
+        toast.success("Logged out");
+        void navigate({ to: "/" });
+      }
     },
   };
 
@@ -562,31 +564,16 @@ function WorkspaceTopbar({
           </span>
           <ChevronDown size={14} className="hidden text-muted-foreground sm:block" />
         </Link>
-        {isAuthenticated ? (
-          <Button
-            variant="ghost"
-            size="icon"
-            aria-label="Sign out"
-            title="Sign out"
-            onClick={() => void onSignOut()}
-            className="size-8 text-muted-foreground"
-          >
-            <LogOut size={16} />
-          </Button>
-        ) : (
-          <Button
-            asChild
-            variant="ghost"
-            size="icon"
-            aria-label="Open demo workspace"
-            title="Open demo workspace"
-            className="size-8 text-primary"
-          >
-            <Link to="/workspace/overview">
-              <LogIn size={16} />
-            </Link>
-          </Button>
-        )}
+        <Button
+          variant="ghost"
+          size="icon"
+          aria-label="Log out"
+          title="Log out"
+          onClick={() => void onSignOut()}
+          className="size-8 text-muted-foreground hover:text-foreground"
+        >
+          <LogOut size={16} />
+        </Button>
       </div>
     </header>
   );
