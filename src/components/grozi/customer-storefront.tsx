@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
-import { Heart, Minus, Plus, ShoppingCart, Store } from "lucide-react";
+import { ArrowLeft, Heart, Minus, Plus, ShoppingCart, Store } from "lucide-react";
+import { Link } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { WorkspaceProvider, useWorkspace } from "@/lib/grozi-state";
 import { getExpiryDays } from "@/lib/grozi-data";
@@ -64,8 +65,16 @@ function CustomerStorefrontPage() {
       <header className="mx-auto flex max-w-6xl items-center justify-between">
         <BrandLogo />
         <div className="flex items-center gap-2">
-          <Store size={16} className="text-primary" />
-          <span className="text-sm font-semibold text-brand-ink">{activeBusiness.name}</span>
+          <span className="hidden items-center gap-2 text-sm font-semibold text-brand-ink sm:flex">
+            <Store size={16} className="text-primary" />
+            {activeBusiness.name}
+          </span>
+          <Button asChild size="sm" variant="outline" className="rounded-full">
+            <Link to="/" aria-label="Back to GROZI landing page">
+              <ArrowLeft size={14} />
+              Back to GROZI
+            </Link>
+          </Button>
         </div>
       </header>
 
