@@ -139,14 +139,20 @@ describe("End-to-End Merchant Journey (ShopSense Core Workflows)", () => {
     });
   }, 15_000);
 
-  it("handles Grozi Vision unknown codes safely and keeps Voice Advisor voice-first with optional captions", async () => {
+  it("handles Grozi Vision barcode matching, unknown codes safely, and keeps Voice Advisor voice-first with optional captions", async () => {
     renderWithProviders(<GroziVisionPage />);
+    expect(screen.getByText(/Universal live EAN-13, UPC-A, Code-128 & QR decoding/i)).toBeTruthy();
+    await screen.findByText(/Try code:/i);
+
     const codeInput = screen.getByLabelText(/Barcode, QR value or SKU/i);
     fireEvent.change(codeInput, { target: { value: "UNKNOWN-99999" } });
     fireEvent.click(screen.getByRole("button", { name: /^Find$/i }));
-    expect(
-      screen.getByText(/Unknown codes are never guessed or added automatically/i),
-    ).toBeTruthy();
+    expect(screen.getByText(/Unknown codes are never added automatically/i)).toBeTruthy();
+
+    // Known demo barcode resolves immediately for confirmation
+    fireEvent.change(codeInput, { target: { value: "890101000116" } });
+    fireEvent.click(screen.getByRole("button", { name: /^Find$/i }));
+    expect(await screen.findByRole("button", { name: /Confirm stock update/i })).toBeTruthy();
 
     cleanup();
     renderWithProviders(<VoiceAdvisorPage />);

@@ -185,7 +185,7 @@ export function RetailIntelligencePage() {
     deadStock,
     settings,
     recordSale,
-    adjustStock,
+    receivePurchaseOrder,
     offlineStatus,
     syncOfflineOperations,
   } = useWorkspace();
@@ -285,17 +285,15 @@ export function RetailIntelligencePage() {
       toast.error("Add at least one valid delivery line before approving receipt.");
       return;
     }
-    try {
-      for (const line of delivery) {
-        await adjustStock(
-          line.productId,
-          line.quantity,
-          `ReceiveRight approved against ${selectedPo.poNumber}`,
-        );
-      }
-      toast.success(
-        "Approved delivery lines were added to inventory. Review price discrepancies separately.",
+    if (receivingIssues.length > 0) {
+      toast.error(
+        "Resolve the highlighted quantity, missing-item, unexpected-item, or price variance before receipt approval.",
       );
+      return;
+    }
+    try {
+      await receivePurchaseOrder(selectedPo.id);
+      toast.success("Receipt approved. Purchase-order stock and receiving audit were updated.");
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Could not approve this receipt.");
     }
@@ -568,11 +566,15 @@ export function RetailIntelligencePage() {
               </div>
               <Button
                 className="mt-3 w-full"
-                disabled={!deliveryText.trim()}
+                disabled={!deliveryText.trim() || receivingIssues.length > 0}
                 onClick={() => void approveDeliveredLines()}
               >
-                <Check size={15} /> Approve delivery lines and update stock
+                <Check size={15} /> Approve matched receipt and update stock
               </Button>
+              <p className="mt-2 text-[11px] text-muted-foreground">
+                Approval is enabled only when delivery and invoice exactly match the PO. Variances
+                stay blocked for supplier resolution; GROZI never adds disputed stock.
+              </p>
             </>
           ) : (
             <Empty text="Create a purchase order first to run a three-way receiving check." />
