@@ -138,8 +138,13 @@ function LandingPage() {
             </a>
           </nav>
           <LanguageSelector className="hidden lg:inline-flex" />
-          <div className="flex items-center gap-2 sm:gap-3">
-            <Button asChild variant="ghost" size="sm" className="rounded-full">
+          <div className="hidden items-center gap-2 sm:flex sm:gap-3">
+            <Button
+              asChild
+              variant="ghost"
+              size="sm"
+              className="hidden rounded-full md:inline-flex"
+            >
               <Link to="/shop">Customer shop</Link>
             </Button>
             <Button asChild variant="ghost" className="hidden sm:inline-flex">
@@ -299,7 +304,7 @@ function LandingPage() {
         <StoreShowcaseVisual />
         <a
           href="#features"
-          aria-label="Scroll to GROZI features"
+          aria-label="Scroll to explore GROZI features"
           className="absolute bottom-5 left-1/2 hidden -translate-x-1/2 items-center gap-2 text-xs font-semibold text-muted-foreground md:flex"
         >
           Scroll to explore <ArrowDown size={14} />

@@ -92,7 +92,7 @@
   --card-foreground: oklch(0.25 0.025 286);
   --popover: oklch(1 0 0);
   --popover-foreground: oklch(0.25 0.025 286);
-  --primary: oklch(0.58 0.18 294);
+  --primary: oklch(0.49 0.17 294);
   --primary-foreground: oklch(0.99 0 0);
   --secondary: oklch(0.95 0.035 294);
   --secondary-foreground: oklch(0.43 0.13 294);
@@ -323,6 +323,44 @@
   to {
     opacity: 1;
     transform: translateY(0);
+  }
+}
+
+@media (max-width: 767px) {
+  html,
+  body {
+    min-width: 320px;
+    max-width: 100%;
+    overflow-x: hidden;
+  }
+
+  img,
+  svg,
+  canvas,
+  video {
+    max-width: 100%;
+  }
+
+  button,
+  [role="button"],
+  a,
+  input,
+  select,
+  textarea {
+    max-width: 100%;
+  }
+
+  [data-radix-popper-content-wrapper] {
+    max-width: calc(100vw - 1rem) !important;
+  }
+
+  .overflow-x-auto {
+    -webkit-overflow-scrolling: touch;
+  }
+
+  dialog,
+  [role="dialog"] {
+    max-height: calc(100dvh - 1.5rem);
   }
 }
 

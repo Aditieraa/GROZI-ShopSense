@@ -13,6 +13,8 @@ dist-ssr
 .output
 .vinxi
 coverage
+test-results
+playwright-report
 .tanstack/**
 .nitro
 .env
