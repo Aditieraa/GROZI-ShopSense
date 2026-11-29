@@ -108,7 +108,9 @@ export function AssistantPage() {
         const voices = synth.getVoices();
         const matchingVoice =
           voices.find((voice) => voice.lang.toLowerCase() === language.locale.toLowerCase()) ??
-          voices.find((voice) => voice.lang.toLowerCase().startsWith(language.code.toLowerCase())) ??
+          voices.find((voice) =>
+            voice.lang.toLowerCase().startsWith(language.code.toLowerCase()),
+          ) ??
           voices.find((voice) => voice.default);
         if (matchingVoice) utterance.voice = matchingVoice;
         utterance.onend = () => setSpeaking(false);
@@ -126,7 +128,9 @@ export function AssistantPage() {
             synth.speak(fallback);
             return;
           }
-          toast.info("Browser speech synthesis is unavailable right now. Use Voice Advisor for server audio.");
+          toast.info(
+            "Browser speech synthesis is unavailable right now. Use Voice Advisor for server audio.",
+          );
         };
         setSpeaking(true);
         synth.speak(utterance);

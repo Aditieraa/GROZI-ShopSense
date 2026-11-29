@@ -218,22 +218,39 @@ export function VoiceAdvisorPage() {
   };
 
   const speakWithBrowserTts = (speechText: string, lang: VoiceLanguage) => {
-    if (typeof window === "undefined" || !("speechSynthesis" in window)) {
+    const cleanText = speechText.replace(/\s+/g, " ").trim().slice(0, 600);
+    if (!cleanText || typeof window === "undefined" || !("speechSynthesis" in window)) {
       setPhase("idle");
-      toast.error("Audio playback unavailable in this browser.");
       return;
     }
-    window.speechSynthesis.cancel();
-    const utterance = new SpeechSynthesisUtterance(speechText);
-    utterance.lang = lang.bcp47;
-    const voices = window.speechSynthesis.getVoices();
-    const match =
-      voices.find((v) => v.lang.toLowerCase() === lang.bcp47.toLowerCase()) ??
-      voices.find((v) => v.lang.toLowerCase().startsWith(lang.code.toLowerCase()));
-    if (match) utterance.voice = match;
-    utterance.onend = () => setPhase("idle");
-    utterance.onerror = () => setPhase("idle");
-    window.speechSynthesis.speak(utterance);
+    const synth = window.speechSynthesis;
+    const wasActive = synth.speaking || synth.pending;
+    if (wasActive) synth.cancel();
+
+    const startSpeech = () => {
+      try {
+        synth.resume();
+        const utterance = new SpeechSynthesisUtterance(cleanText);
+        utterance.lang = lang.bcp47;
+        const voices = synth.getVoices();
+        const match =
+          voices.find((v) => v.lang.toLowerCase() === lang.bcp47.toLowerCase()) ??
+          voices.find((v) => v.lang.toLowerCase().startsWith(lang.code.toLowerCase())) ??
+          voices.find((v) => v.default);
+        if (match) utterance.voice = match;
+        utterance.onend = () => setPhase("idle");
+        utterance.onerror = () => setPhase("idle");
+        synth.speak(utterance);
+      } catch {
+        setPhase("idle");
+      }
+    };
+
+    if (wasActive) {
+      window.setTimeout(startSpeech, 50);
+    } else {
+      startSpeech();
+    }
   };
 
   const runVoiceAdvisorQuery = async (spokenQuery: string, lang = selectedLang) => {
